@@ -110,7 +110,10 @@ async def auth_middleware(request: Request, call_next):
         user = neon_get_session(cookie_hdr, origin=str(request.base_url))
         if user:
             request.state.user = user
-            return await call_next(request)
+            resp = await call_next(request)
+            resp.headers["Cache-Control"] = "private, no-store, max-age=0"
+            resp.headers["Vary"] = "Cookie"
+            return resp
         if path.startswith("/api/"):
             return Response(
                 content='{"detail":"Authentication required"}',
