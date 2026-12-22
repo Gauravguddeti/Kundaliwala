@@ -6,11 +6,5 @@
       "maxDuration": 30,
       "includeFiles": "{app/**,config/**,data/ephe/**,data/knowledge/**,data/ghat_chakra.yaml,data/shubhashubh.yaml}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
-  ]
+  }
 }
