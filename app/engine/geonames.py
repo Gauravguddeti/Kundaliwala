@@ -126,6 +126,28 @@ def search_places(query: str, limit: int = 15, db_path: Path | None = None) -> l
         return []
     path = db_path if db_path is not None else DEFAULT_DB_PATH
     if not path.is_file():
+        # Cloud fallback: query Neon Postgres `places` table if DATABASE_URL is configured
+        try:
+            from app.web.db import is_postgres, _connect_pg
+            if is_postgres() and db_path is None:
+                with _connect_pg() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            SELECT geonameid, name, asciiname, lat, lon, country_code, admin1, admin2, population, timezone
+                            FROM places
+                            WHERE asciiname ILIKE %s OR name ILIKE %s OR alternatenames ILIKE %s
+                            ORDER BY
+                                CASE WHEN asciiname ILIKE %s THEN 0 WHEN name ILIKE %s THEN 1 ELSE 2 END,
+                                CASE WHEN country_code = 'IN' THEN 0 ELSE 1 END,
+                                population DESC
+                            LIMIT %s
+                            """,
+                            (f"{q}%", f"{q}%", f"%{q}%", f"{q}%", f"{q}%", limit),
+                        )
+                        return [dict(r) for r in cur.fetchall()]
+        except Exception:
+            pass
         return []
     conn = sqlite3.connect(str(path))
     conn.row_factory = sqlite3.Row

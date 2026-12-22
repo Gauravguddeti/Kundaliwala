@@ -37,7 +37,25 @@ from app.web.auth import (
     verify_pin,
     verify_token,
 )
-from app.web.db import delete_kundali, get_kundali, init_db, list_kundalis, save_kundali
+from app.web.db import (
+    DEFAULT_USER_ID,
+    delete_kundali,
+    get_kundali,
+    init_db,
+    is_postgres,
+    list_kundalis,
+    load_user_approvals,
+    save_kundali,
+    set_user_approval,
+)
+from app.web.neon_auth import (
+    NEON_COOKIE_NAME,
+    is_neon_auth_enabled,
+    neon_get_session,
+    neon_sign_in,
+    neon_sign_out,
+    neon_sign_up,
+)
 from app.web.pdf import render_url_to_pdf
 
 WEB_DIR = Path(__file__).resolve().parent
@@ -63,17 +81,50 @@ app = FastAPI(title="Kundaliwala", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-PUBLIC_PREFIXES = ("/static/", "/login", "/api/status", "/favicon.ico")
+PUBLIC_PREFIXES = ("/static/", "/login", "/signup", "/logout", "/api/status", "/favicon.ico")
+
+
+def _current_user(request: Request) -> dict[str, Any]:
+    return getattr(request.state, "user", None) or {"id": DEFAULT_USER_ID, "email": "", "name": ""}
+
+
+def _current_uid(request: Request) -> str:
+    return str(_current_user(request)["id"])
 
 
 @app.middleware("http")
-async def pin_auth_middleware(request: Request, call_next):
+async def auth_middleware(request: Request, call_next):
+    path = request.url.path
+    request.state.user = {"id": DEFAULT_USER_ID, "email": "", "name": ""}
+
+    # 1. Neon Auth mode (multi-user per-account isolation!)
+    if is_neon_auth_enabled():
+        if any(path.startswith(p) for p in PUBLIC_PREFIXES):
+            return await call_next(request)
+        pdf_tok = request.query_params.get("_pdf_tok")
+        pdf_uid = request.query_params.get("_pdf_uid")
+        if pdf_tok and pdf_uid and verify_token(pdf_tok, purpose=f"pdf:{pdf_uid}"):
+            request.state.user = {"id": pdf_uid, "email": "", "name": ""}
+            return await call_next(request)
+        cookie_hdr = request.cookies.get(NEON_COOKIE_NAME)
+        user = neon_get_session(cookie_hdr, origin=str(request.base_url))
+        if user:
+            request.state.user = user
+            return await call_next(request)
+        if path.startswith("/api/"):
+            return Response(
+                content='{"detail":"Authentication required"}',
+                status_code=401,
+                media_type="application/json",
+            )
+        lang = get_lang(request.query_params.get("lang"))
+        return RedirectResponse(url=f"/login?lang={lang}", status_code=303)
+
+    # 2. Local offline Wi-Fi PIN mode (when Neon Auth is not configured)
     if not is_pin_enabled():
         return await call_next(request)
-    path = request.url.path
     if any(path.startswith(p) for p in PUBLIC_PREFIXES):
         return await call_next(request)
-    # Allow internal loopback PDF render with valid short-purpose signed token
     pdf_tok = request.query_params.get("_pdf_tok")
     if pdf_tok and verify_token(pdf_tok, purpose="pdf"):
         return await call_next(request)
@@ -172,23 +223,60 @@ def _compute_from_payload(payload: KundaliPayload) -> dict[str, Any]:
 async def login_page(request: Request, lang: str = "mr"):
     lcode = get_lang(lang)
     t = get_translations(lcode)
+    tmpl = "auth.html" if is_neon_auth_enabled() else "login.html"
     return templates.TemplateResponse(
         request=request,
-        name="login.html",
+        name=tmpl,
         context={
             "lang": lcode,
             "t": t,
+            "mode": "login",
             "gate": GATE_STATUS,
             "error": None,
+            "current_user": None,
             "switch_url": f"/login?lang={t['lang_switch_code']}",
         },
     )
 
 
 @app.post("/login", response_class=HTMLResponse)
-async def login_submit(request: Request, pin: str = Form(""), lang: str = "mr"):
+async def login_submit(
+    request: Request,
+    pin: str = Form(""),
+    email: str = Form(""),
+    password: str = Form(""),
+    lang: str = "mr",
+):
     lcode = get_lang(lang)
     t = get_translations(lcode)
+    if is_neon_auth_enabled():
+        res = neon_sign_in(email=email, password=password, origin=str(request.base_url))
+        if res["ok"] and res.get("cookie_header"):
+            resp = RedirectResponse(url=f"/?lang={lcode}", status_code=303)
+            resp.set_cookie(
+                key=NEON_COOKIE_NAME,
+                value=res["cookie_header"],
+                httponly=True,
+                samesite="lax",
+                secure=(request.url.scheme == "https"),
+                max_age=60 * 60 * 24 * 30,
+            )
+            return resp
+        return templates.TemplateResponse(
+            request=request,
+            name="auth.html",
+            status_code=401,
+            context={
+                "lang": lcode,
+                "t": t,
+                "mode": "login",
+                "gate": GATE_STATUS,
+                "error": res.get("error") or ("चुकीचा ईमेल किंवा पासवर्ड." if lcode == "mr" else "Invalid email or password."),
+                "current_user": None,
+                "switch_url": f"/login?lang={t['lang_switch_code']}",
+            },
+        )
+
     if verify_pin(pin):
         resp = RedirectResponse(url=f"/?lang={lcode}", status_code=303)
         resp.set_cookie(
@@ -209,14 +297,109 @@ async def login_submit(request: Request, pin: str = Form(""), lang: str = "mr"):
             "t": t,
             "gate": GATE_STATUS,
             "error": err,
+            "current_user": None,
             "switch_url": f"/login?lang={t['lang_switch_code']}",
         },
     )
 
 
+@app.get("/signup", response_class=HTMLResponse)
+async def signup_page(request: Request, lang: str = "mr"):
+    lcode = get_lang(lang)
+    t = get_translations(lcode)
+    if not is_neon_auth_enabled():
+        return RedirectResponse(url=f"/login?lang={lcode}", status_code=303)
+    return templates.TemplateResponse(
+        request=request,
+        name="auth.html",
+        context={
+            "lang": lcode,
+            "t": t,
+            "mode": "signup",
+            "gate": GATE_STATUS,
+            "error": None,
+            "current_user": None,
+            "switch_url": f"/signup?lang={t['lang_switch_code']}",
+        },
+    )
+
+
+@app.post("/signup", response_class=HTMLResponse)
+async def signup_submit(
+    request: Request,
+    name: str = Form(""),
+    email: str = Form(""),
+    password: str = Form(""),
+    lang: str = "mr",
+):
+    lcode = get_lang(lang)
+    t = get_translations(lcode)
+    if not is_neon_auth_enabled():
+        return RedirectResponse(url=f"/login?lang={lcode}", status_code=303)
+    if len(password) < 8 or not email.strip() or not name.strip():
+        return templates.TemplateResponse(
+            request=request,
+            name="auth.html",
+            status_code=422,
+            context={
+                "lang": lcode,
+                "t": t,
+                "mode": "signup",
+                "gate": GATE_STATUS,
+                "error": "कृपया नाव, वैध ईमेल आणि किमान ८ अक्षरांचा पासवर्ड भरा." if lcode == "mr" else "Please enter name, valid email, and a password of at least 8 characters.",
+                "current_user": None,
+                "switch_url": f"/signup?lang={t['lang_switch_code']}",
+            },
+        )
+    res = neon_sign_up(name=name, email=email, password=password, origin=str(request.base_url))
+    if res["ok"] and res.get("cookie_header"):
+        resp = RedirectResponse(url=f"/?lang={lcode}", status_code=303)
+        resp.set_cookie(
+            key=NEON_COOKIE_NAME,
+            value=res["cookie_header"],
+            httponly=True,
+            samesite="lax",
+            secure=(request.url.scheme == "https"),
+            max_age=60 * 60 * 24 * 30,
+        )
+        return resp
+    if res["ok"]:
+        # Some auth configs require signing in explicitly or email verification
+        return RedirectResponse(url=f"/login?lang={lcode}", status_code=303)
+    return templates.TemplateResponse(
+        request=request,
+        name="auth.html",
+        status_code=400,
+        context={
+            "lang": lcode,
+            "t": t,
+            "mode": "signup",
+            "gate": GATE_STATUS,
+            "error": res.get("error") or "Signup failed.",
+            "current_user": None,
+            "switch_url": f"/signup?lang={t['lang_switch_code']}",
+        },
+    )
+
+
+@app.post("/logout")
+async def logout_submit(request: Request, lang: str = "mr"):
+    lcode = get_lang(lang)
+    if is_neon_auth_enabled():
+        neon_sign_out(request.cookies.get(NEON_COOKIE_NAME), origin=str(request.base_url))
+    resp = RedirectResponse(url=f"/login?lang={lcode}", status_code=303)
+    resp.delete_cookie(NEON_COOKIE_NAME)
+    resp.delete_cookie(COOKIE_NAME)
+    return resp
+
+
 @app.get("/api/status")
 async def api_status():
-    return GATE_STATUS
+    return {
+        **GATE_STATUS,
+        "db_backend": "postgres" if is_postgres() else "sqlite",
+        "auth_mode": "neon" if is_neon_auth_enabled() else ("pin" if is_pin_enabled() else "open"),
+    }
 
 
 @app.get("/api/places")
@@ -245,21 +428,21 @@ async def api_resolve_tz(payload: ResolveTzPayload):
 
 
 @app.get("/api/kundalis")
-async def api_list_kundalis():
-    return {"items": list_kundalis()}
+async def api_list_kundalis(request: Request):
+    return {"items": list_kundalis(user_id=_current_uid(request))}
 
 
 @app.post("/api/kundali")
-async def api_create_kundali(payload: KundaliPayload):
+async def api_create_kundali(request: Request, payload: KundaliPayload):
     _ensure_gate_open()
     chart = _compute_from_payload(payload)
-    rec_id = save_kundali(payload.model_dump(), chart)
+    rec_id = save_kundali(payload.model_dump(), chart, user_id=_current_uid(request))
     return {"id": rec_id, "name": payload.name, "utc_offset_str": chart["meta"]["utc_offset_str"]}
 
 
 @app.get("/api/kundali/{record_id}")
-async def api_get_kundali(record_id: int):
-    rec = get_kundali(record_id)
+async def api_get_kundali(request: Request, record_id: int):
+    rec = get_kundali(record_id, user_id=_current_uid(request))
     if not rec:
         raise HTTPException(status_code=404, detail="Kundali not found")
     return {
@@ -285,36 +468,37 @@ async def api_get_kundali(record_id: int):
 
 
 @app.put("/api/kundali/{record_id}")
-async def api_update_kundali(record_id: int, payload: KundaliPayload):
+async def api_update_kundali(request: Request, record_id: int, payload: KundaliPayload):
     _ensure_gate_open()
-    existing = get_kundali(record_id)
+    uid = _current_uid(request)
+    existing = get_kundali(record_id, user_id=uid)
     if not existing:
         raise HTTPException(status_code=404, detail="Kundali not found")
     chart = _compute_from_payload(payload)
-    save_kundali(payload.model_dump(), chart, record_id=record_id)
+    save_kundali(payload.model_dump(), chart, record_id=record_id, user_id=uid)
     return {"id": record_id, "name": payload.name, "utc_offset_str": chart["meta"]["utc_offset_str"]}
 
 
 @app.delete("/api/kundali/{record_id}")
-async def api_delete_kundali(record_id: int):
-    ok = delete_kundali(record_id)
+async def api_delete_kundali(request: Request, record_id: int):
+    ok = delete_kundali(record_id, user_id=_current_uid(request))
     if not ok:
         raise HTTPException(status_code=404, detail="Kundali not found")
     return {"deleted": True, "id": record_id}
 
 
 @app.post("/api/approvals")
-def api_set_approval(payload: ApprovalPayload):
+def api_set_approval(request: Request, payload: ApprovalPayload):
     key = payload.key.strip()
     if not (key.startswith("kb:") or key.startswith("ghat:") or key.startswith("shubh:")):
         raise HTTPException(status_code=422, detail="Invalid approval key prefix")
-    updated = set_approval(key, payload.approved)
+    updated = set_user_approval(key, payload.approved, user_id=_current_uid(request))
     return {"ok": True, "key": key, "approved": payload.approved, "total_overrides": len(updated)}
 
 
 @app.post("/api/kundali/{record_id}/chat")
-def api_chat(record_id: int, payload: ChatPayload):
-    rec = get_kundali(record_id)
+def api_chat(request: Request, record_id: int, payload: ChatPayload):
+    rec = get_kundali(record_id, user_id=_current_uid(request))
     if not rec:
         raise HTTPException(status_code=404, detail="Kundali not found")
     result = ask_kundali_chat(
@@ -329,9 +513,10 @@ def api_chat(record_id: int, payload: ChatPayload):
 async def home_page(request: Request, lang: str = "mr", edit: int | None = None):
     lcode = get_lang(lang)
     t = get_translations(lcode)
+    uid = _current_uid(request)
     edit_record = None
     if edit is not None:
-        rec = get_kundali(edit)
+        rec = get_kundali(edit, user_id=uid)
         if rec:
             edit_record = {
                 "id": rec["id"],
@@ -355,8 +540,9 @@ async def home_page(request: Request, lang: str = "mr", edit: int | None = None)
             "lang": lcode,
             "t": t,
             "gate": GATE_STATUS,
-            "kundalis": list_kundalis(),
+            "kundalis": list_kundalis(user_id=uid),
             "edit_record": edit_record,
+            "current_user": _current_user(request),
             "common_timezones": [
                 "Asia/Kolkata", "Asia/Dubai", "Europe/London", "America/New_York",
                 "America/Chicago", "America/Los_Angeles", "Asia/Singapore",
@@ -372,7 +558,8 @@ async def home_page(request: Request, lang: str = "mr", edit: int | None = None)
 async def report_page(request: Request, record_id: int, lang: str = "mr", print_mode: int = 0):
     lcode = get_lang(lang)
     t = get_translations(lcode)
-    rec = get_kundali(record_id)
+    uid = _current_uid(request)
+    rec = get_kundali(record_id, user_id=uid)
     if not rec:
         raise HTTPException(status_code=404, detail="Kundali not found")
 
@@ -395,7 +582,7 @@ async def report_page(request: Request, record_id: int, lang: str = "mr", print_
     ]
 
     # Refresh live Avakahada (Varga/Yunja) & approval-gated Ghat Chakra even for older saved charts
-    approvals = load_approvals()
+    approvals = load_user_approvals(user_id=uid)
     moon_rec = body_map.get("Moon")
     if moon_rec:
         chart = dict(chart)
@@ -449,6 +636,7 @@ async def report_page(request: Request, record_id: int, lang: str = "mr", print_
             "gate": GATE_STATUS,
             "print_mode": bool(print_mode),
             "today_iso": today_iso,
+            "current_user": _current_user(request),
             "switch_url": f"/kundali/{record_id}?lang={t['lang_switch_code']}",
         },
     )
@@ -456,12 +644,18 @@ async def report_page(request: Request, record_id: int, lang: str = "mr", print_
 
 @app.get("/kundali/{record_id}/pdf")
 def download_pdf(request: Request, record_id: int, lang: str = "mr"):
-    rec = get_kundali(record_id)
+    uid = _current_uid(request)
+    rec = get_kundali(record_id, user_id=uid)
     if not rec:
         raise HTTPException(status_code=404, detail="Kundali not found")
     lcode = get_lang(lang)
     base = str(request.base_url).rstrip("/")
-    tok_q = f"&_pdf_tok={sign_token('pdf')}" if is_pin_enabled() else ""
+    if is_neon_auth_enabled():
+        tok_q = f"&_pdf_tok={sign_token(f'pdf:{uid}')}&_pdf_uid={quote(uid)}"
+    elif is_pin_enabled():
+        tok_q = f"&_pdf_tok={sign_token('pdf')}"
+    else:
+        tok_q = ""
     target_url = f"{base}/kundali/{record_id}?lang={lcode}&print_mode=1{tok_q}"
     try:
         pdf_bytes = render_url_to_pdf(target_url)
@@ -482,8 +676,13 @@ def download_pdf(request: Request, record_id: int, lang: str = "mr"):
 async def knowledge_page(request: Request, lang: str = "mr"):
     lcode = get_lang(lang)
     t = get_translations(lcode)
-    approvals = load_approvals()
+    uid = _current_uid(request)
+    approvals = load_user_approvals(user_id=uid)
     entries, errors = load_all_entries()
+    for e in entries:
+        ov_k = f"kb:{e['id']}"
+        if ov_k in approvals:
+            e["approved"] = approvals[ov_k]
 
     # Ghat Chakra (12 Moon Rashis)
     ghat_table = load_ghat_chakra_table()
@@ -529,6 +728,7 @@ async def knowledge_page(request: Request, lang: str = "mr"):
             "ghat_rows": ghat_rows,
             "shubh_rules": shubh_rules,
             "gate": GATE_STATUS,
+            "current_user": _current_user(request),
             "switch_url": f"/knowledge?lang={t['lang_switch_code']}",
         },
     )
@@ -556,6 +756,7 @@ async def connect_page(request: Request, lang: str = "mr"):
             "show_pin": is_local and is_pin_enabled(),
             "app_pin": get_app_pin() if (is_local and is_pin_enabled()) else "",
             "gate": GATE_STATUS,
+            "current_user": _current_user(request),
             "switch_url": f"/connect?lang={t['lang_switch_code']}",
         },
     )
@@ -572,6 +773,7 @@ async def guide_page(request: Request, lang: str = "mr"):
             "lang": lcode,
             "t": t,
             "gate": GATE_STATUS,
+            "current_user": _current_user(request),
             "switch_url": f"/guide?lang={t['lang_switch_code']}",
         },
     )

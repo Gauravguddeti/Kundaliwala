@@ -20,6 +20,13 @@
         <a class="nav-link" href="/knowledge?lang={{ lang }}">{{ t.nav_knowledge }}</a>
         <a class="nav-link" href="/connect?lang={{ lang }}">{{ t.nav_connect }}</a>
         <a class="nav-link" href="/guide?lang={{ lang }}">{{ t.nav_guide }}</a>
+        {% if current_user and current_user.email %}
+        <form method="post" action="/logout?lang={{ lang }}" style="display:inline;margin:0;">
+          <button type="submit" class="nav-link" style="background:transparent;cursor:pointer;font-family:inherit;">
+            {{ 'बाहेर पडा' if lang == 'mr' else 'Logout' }} ({{ current_user.name.split()[0] }})
+          </button>
+        </form>
+        {% endif %}
         <a class="nav-link lang-btn" href="{{ switch_url }}" data-testid="lang-switch">{{ t.lang_switch_label }}</a>
       </nav>
     </div>
