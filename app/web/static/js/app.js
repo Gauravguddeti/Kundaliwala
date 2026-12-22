@@ -291,7 +291,12 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
       } catch (_) {
-        showToast("PDF generation failed.");
+        showToast(
+          (document.documentElement.lang === "en")
+            ? "Opening browser Print — choose 'Save as PDF' (A4)."
+            : "ब्राउझर प्रिंट उघडत आहे — 'Save as PDF' (A4) निवडा."
+        );
+        setTimeout(() => window.print(), 400);
       } finally {
         btnPdf.disabled = false;
         btnPdf.textContent = btnPdf.dataset.label;

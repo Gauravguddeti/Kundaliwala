@@ -136,14 +136,14 @@ def search_places(query: str, limit: int = 15, db_path: Path | None = None) -> l
                             """
                             SELECT geonameid, name, asciiname, lat, lon, country_code, admin1, admin2, population, timezone
                             FROM places
-                            WHERE asciiname ILIKE %s OR name ILIKE %s OR alternatenames ILIKE %s
+                            WHERE lower(asciiname) LIKE lower(%s) OR lower(name) LIKE lower(%s)
                             ORDER BY
-                                CASE WHEN asciiname ILIKE %s THEN 0 WHEN name ILIKE %s THEN 1 ELSE 2 END,
+                                CASE WHEN lower(asciiname) LIKE lower(%s) THEN 0 ELSE 1 END,
                                 CASE WHEN country_code = 'IN' THEN 0 ELSE 1 END,
                                 population DESC
                             LIMIT %s
                             """,
-                            (f"{q}%", f"{q}%", f"%{q}%", f"{q}%", f"{q}%", limit),
+                            (f"{q}%", f"{q}%", f"{q}%", limit),
                         )
                         return [dict(r) for r in cur.fetchall()]
         except Exception:
