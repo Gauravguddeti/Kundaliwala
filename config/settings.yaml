@@ -1,0 +1,66 @@
+# Calculation Configuration — Kundaliwala (Single Source of Truth)
+# Licence: AGPL-3.0
+
+ephemeris:
+  path: "data/ephe"
+  require_swieph: true          # Fail hard if .se1 files missing; never silently use Moshier fallback
+  files_required:
+    - "sepl_18.se1"
+    - "semo_18.se1"
+
+zodiac:
+  type: "sidereal"
+  ayanamsa: "LAHIRI"            # pyswisseph SIDM_LAHIRI (Chitrapaksha Lahiri)
+  # Other supported options for testing/calibration: TRUE_CITRA, LAHIRI_VP285, RAMAN, KP
+
+nodes:
+  mode: "true"                  # True node (TRUE_NODE); Ketu = (Rahu + 180) mod 360
+
+positions:
+  centric: "geocentric"
+  include_outer_planets: true   # Harshal (Uranus), Neptune, Pluto
+  include_mandi: true
+
+houses:
+  chalit_system: "SRIPATI"      # Verify against sample चलित भाव (आरंभ / मध्य)
+  cusp_system: "PLACIDUS"       # Verify against sample कस्प भाव (KP-style with Lahiri)
+  sublord_basis: "vimshottari"  # Standard 120-year Vimshottari proportion
+
+panchang:
+  sunrise_mode: "disc_center_no_refraction"  # Options: disc_center_no_refraction | disc_center_refraction | upper_limb_refraction
+  # Note: verify sunrise_mode against sample weekday / Mandi (मकर 23:29:13)
+  mandi_mode: "parashari_ghati"                # Options: parashari_ghati | mandi_saturn_part_start | saturn_part_mid | saturn_part_end
+
+dasha:
+  system: "vimshottari"
+  year_length_days: 365.25      # Configurable; calibrate against printed Page 6 once provided
+  periods_years:
+    Ketu: 7
+    Venus: 20
+    Sun: 6
+    Moon: 10
+    Mars: 7
+    Rahu: 18
+    Jupiter: 16
+    Saturn: 19
+    Mercury: 17
+
+sade_sati:
+  # Transit Saturn relative to natal Moon sign:
+  # Sade Sati: 12th, 1st, 2nd from Moon sign
+  # Lahan Panoti (Dhaiya): 4th, 8th from Moon sign
+  include_panoti: true
+  step_hours_coarse: 120        # 5-day coarse step + 8-sec bisection (fast & exact)
+  search_years_from_birth: 100
+
+avastha:
+  system: "baladi"              # Verify against sample Page 3 (बाल/कुमार/युवा/वृद्ध/मृत)
+
+gate:
+  run_acceptance_on_startup: true
+  validate_knowledge_on_startup: true
+  tolerances:
+    planet_arcsec: 30.0
+    lagna_cusp_arcmin: 2.0
+    panchang_time_minutes: 2.0
+    date_days: 1

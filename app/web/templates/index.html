@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-stack">
+  <section class="card form-card">
+    <h1 class="section-title">
+      {% if edit_record %}{{ t.form_edit_title }}{% else %}{{ t.form_title }}{% endif %}
+    </h1>
+    <p class="subtitle">{{ t.app_subtitle }}</p>
+
+    {% if gate.enabled %}
+    <p class="gate-pill" data-testid="gate-ok">✓ {{ t.gate_ok }}</p>
+    {% endif %}
+
+    <form id="kundali-form"
+          data-lang="{{ lang }}"
+          data-edit-id="{{ edit_record.id if edit_record else '' }}"
+          data-gate-enabled="{{ 'true' if gate.enabled else 'false' }}"
+          data-msg-searching="{{ t.place_searching }}"
+          data-msg-no-results="{{ t.place_no_results }}"
+          data-msg-required="{{ t.err_required }}"
+          data-msg-place-required="{{ t.err_place_required }}"
+          data-msg-calculating="{{ t.btn_calculating }}"
+          data-msg-generic="{{ t.err_generic }}"
+          data-msg-saved="{{ t.toast_saved }}"
+          data-msg-deleted="{{ t.toast_deleted }}"
+          data-btn-label="{% if edit_record %}{{ t.btn_update }}{% else %}{{ t.btn_generate }}{% endif %}"
+          novalidate>
+
+      <div id="form-error" class="inline-error" role="alert" hidden></div>
+
+      <div class="form-grid">
+        <div class="field-group field-full">
+          <label for="f-name">{{ t.field_name }} *</label>
+          <input id="f-name" name="name" type="text" required
+                 placeholder="{{ t.field_name_ph }}"
+                 value="{{ edit_record.name if edit_record else '' }}">
+        </div>
+
+        <div class="field-group">
+          <label for="f-gender">{{ t.field_gender }}</label>
+          <select id="f-gender" name="gender">
+            <option value="">—</option>
+            <option value="Male" {% if edit_record and edit_record.gender == 'Male' %}selected{% endif %}>{{ t.gender_male }}</option>
+            <option value="Female" {% if edit_record and edit_record.gender == 'Female' %}selected{% endif %}>{{ t.gender_female }}</option>
+            <option value="Other" {% if edit_record and edit_record.gender == 'Other' %}selected{% endif %}>{{ t.gender_other }}</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="f-dob">{{ t.field_dob }} *</label>
+          <input id="f-dob" name="dob" type="date" required min="1800-01-01" max="2399-12-31"
+                 value="{{ edit_record.date_iso if edit_record else '1990-01-01' }}">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="checkbox-row" for="f-time-unknown">
+          <input id="f-time-unknown" name="time_unknown" type="checkbox"
+                 {% if edit_record and edit_record.time_unknown %}checked{% endif %}>
+          <span>{{ t.field_time_unknown }}</span>
+        </label>
+      </div>
+
+      <div id="time-fields" class="time-grid" {% if edit_record and edit_record.time_unknown %}hidden{% endif %}>
+        <div class="field-group">
+          <label for="f-hour">{{ t.field_hour }} (0–23) *</label>
+          <input id="f-hour" name="hour" type="number" min="0" max="23" inputmode="numeric"
+                 value="{{ edit_record.hour if edit_record and not edit_record.time_unknown else '12' }}">
+        </div>
+        <div class="field-group">
+          <label for="f-minute">{{ t.field_minute }} (0–59) *</label>
+          <input id="f-minute" name="minute" type="number" min="0" max="59" inputmode="numeric"
+                 value="{{ edit_record.minute if edit_record and not edit_record.time_unknown else '0' }}">
+        </div>
+        <div class="field-group">
+          <label for="f-second">{{ t.field_second }}</label>
+          <input id="f-second" name="second" type="number" min="0" max="59" inputmode="numeric"
+                 value="{{ edit_record.second if edit_record else '0' }}">
+        </div>
+      </div>
+
+      <div class="field-group place-search-wrap">
+        <label for="f-place-search">{{ t.field_place }} *</label>
+        <input id="f-place-search" name="place_name" type="text" autocomplete="off"
+               placeholder="{{ t.field_place_ph }}"
+               value="{{ edit_record.place_name if edit_record else '' }}">
+        <div id="place-results" class="place-results" role="listbox" hidden></div>
+      </div>
+
+      <details id="manual-override" class="manual-override" {% if edit_record %}open{% endif %}>
+        <summary>{{ t.manual_override_toggle }}</summary>
+        <div class="form-grid override-grid">
+          <div class="field-group">
+            <label for="f-lat">{{ t.field_lat }} *</label>
+            <input id="f-lat" name="lat" type="number" step="0.0001" min="-90" max="90" inputmode="decimal"
+                   value="{{ edit_record.lat if edit_record else '' }}">
+          </div>
+          <div class="field-group">
+            <label for="f-lon">{{ t.field_lon }} *</label>
+            <input id="f-lon" name="lon" type="number" step="0.0001" min="-180" max="180" inputmode="decimal"
+                   value="{{ edit_record.lon if edit_record else '' }}">
+          </div>
+          <div class="field-group field-full">
+            <label for="f-tz">{{ t.field_tz }} *</label>
+            <input id="f-tz" name="tz_name" type="text" list="tz-list"
+                   value="{{ edit_record.tz_name if edit_record else 'Asia/Kolkata' }}">
+            <datalist id="tz-list">
+              {% for tz in common_timezones %}<option value="{{ tz }}">{% endfor %}
+              {% for tz in all_timezones %}<option value="{{ tz }}">{% endfor %}
+            </datalist>
+          </div>
+        </div>
+      </details>
+
+      <div class="confirm-box" id="confirm-box">
+        <div class="confirm-head">
+          <strong>{{ t.confirm_box_title }}</strong>
+          <button type="button" id="btn-verify-tz" class="btn btn-secondary btn-sm">{{ t.confirm_btn_check }}</button>
+        </div>
+        <div class="confirm-grid">
+          <div><span class="meta-label">{{ t.confirm_lat }}:</span> <span id="conf-lat">{{ "%.4f"|format(edit_record.lat) if edit_record else '—' }}</span></div>
+          <div><span class="meta-label">{{ t.confirm_lon }}:</span> <span id="conf-lon">{{ "%.4f"|format(edit_record.lon) if edit_record else '—' }}</span></div>
+          <div><span class="meta-label">{{ t.confirm_tz }}:</span> <span id="conf-tz">{{ edit_record.tz_name if edit_record else 'Asia/Kolkata' }}</span></div>
+          <div><span class="meta-label">{{ t.confirm_offset }}:</span> <span id="conf-offset">{{ edit_record.utc_offset_str if edit_record else '—' }}</span></div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" id="btn-submit" class="btn btn-primary" {% if not gate.enabled %}disabled{% endif %}>
+          {% if edit_record %}{{ t.btn_update }}{% else %}{{ t.btn_generate }}{% endif %}
+        </button>
+        {% if edit_record %}
+        <a href="/?lang={{ lang }}" class="btn btn-secondary">{{ t.btn_cancel_edit }}</a>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="card saved-card">
+    <h2 class="section-title">{{ t.saved_title }}</h2>
+    {% if not kundalis %}
+    <div class="empty-state" data-testid="saved-empty">
+      <p>{{ t.saved_empty }}</p>
+    </div>
+    {% else %}
+    <div class="saved-list" id="saved-list">
+      {% for k in kundalis %}
+      <article class="saved-item" data-record-id="{{ k.id }}">
+        <div class="saved-meta">
+          <a class="saved-name" href="/kundali/{{ k.id }}?lang={{ lang }}">{{ k.name }}</a>
+          <p class="saved-sub">
+            {{ "%02d/%02d/%04d"|format(k.dob_day, k.dob_month, k.dob_year) }}
+            ·
+            {% if k.time_unknown %}—{% else %}{{ "%02d:%02d"|format(k.birth_hour, k.birth_minute) }}{% endif %}
+            ·
+            {{ k.place_name }}
+            ({{ k.utc_offset_str }})
+          </p>
+        </div>
+        <div class="saved-actions">
+          <a class="btn btn-secondary btn-sm" href="/kundali/{{ k.id }}?lang={{ lang }}">{{ t.btn_open }}</a>
+          <a class="btn btn-secondary btn-sm" href="/?lang={{ lang }}&edit={{ k.id }}">{{ t.btn_edit }}</a>
+          <button type="button" class="btn btn-danger btn-sm btn-delete-item"
+                  data-id="{{ k.id }}"
+                  data-confirm-msg="{{ t.delete_confirm_msg }}"
+                  data-confirm-yes="{{ t.btn_confirm_delete }}"
+                  data-confirm-no="{{ t.btn_cancel }}">{{ t.btn_delete }}</button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" hidden>
+  <div class="modal-box">
+    <h3 id="delete-modal-title">{{ t.btn_delete }}</h3>
+    <p id="delete-modal-text">{{ t.delete_confirm_msg }}</p>
+    <div class="modal-actions">
+      <button type="button" id="delete-confirm-btn" class="btn btn-danger">{{ t.btn_confirm_delete }}</button>
+      <button type="button" id="delete-cancel-btn" class="btn btn-secondary">{{ t.btn_cancel }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

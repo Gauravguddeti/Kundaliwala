@@ -1,0 +1,29 @@
+# Secrets & local environment
+.env
+.env.*
+
+# Python
+.venv/
+.venv-jhora/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Private sample / reference material & personal exported PDFs (keep strictly local)
+reference/
+tests/fixtures/sample_chart.json
+*.pdf
+
+# Downloaded large data & local databases
+data/geonames/*.zip
+data/geonames/*.txt
+data/*.sqlite
+data/*.sqlite3
+data/*.db
+data/approvals.json
+
+# Playwright artifacts
+test-results/
+playwright-report/
+screenshots/

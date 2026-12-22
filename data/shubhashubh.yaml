@@ -1,0 +1,94 @@
+# Editable Shubhashubh Gyan Rules (Page 7)
+# Per Working Rule 0.1 & Section 0A:
+# - Every rule must include a verifiable `source` and `approved: true/false`.
+# - Draft entries (`approved: false`) are NEVER displayed on Page 7.
+# - Only the user sets `approved: true` after reviewing against printed/trusted sources.
+# - Mulank (birth day sum) and Bhagyank (full DOB sum) are calculated mathematically by code.
+
+meta:
+  disclaimer_mr: "ही माहिती केवळ पारंपरिक समजुतींवर (traditional beliefs) आधारित आहे. तिचा वापर वैद्यकीय, कायदेशीर किंवा आर्थिक निर्णयांसाठी करू नये."
+  disclaimer_en: "These items reflect traditional beliefs only and must not be used for medical, legal, or financial decisions."
+
+# Field order matching reference report Page 7
+fields:
+  - key: "mitrank"
+    mr: "मित्रांक"
+    en: "Friendly Numbers"
+  - key: "shubha_varsha"
+    mr: "शुभ वर्ष"
+    en: "Auspicious Years"
+  - key: "shubha_divas"
+    mr: "शुभ दिवस"
+    en: "Auspicious Days"
+  - key: "shubha_graha"
+    mr: "शुभ ग्रह"
+    en: "Benefic Planets"
+  - key: "ashubha_graha"
+    mr: "अशुभ ग्रह"
+    en: "Unfavourable Planets"
+  - key: "mitra_rashi"
+    mr: "मित्र राशी"
+    en: "Friendly Moon Signs"
+  - key: "mitra_lagna"
+    mr: "मित्र लग्न"
+    en: "Friendly Ascendants"
+  - key: "shubha_ratna"
+    mr: "शुभ रत्न"
+    en: "Traditional Gemstone"
+  - key: "shubha_upratna"
+    mr: "शुभ उपरत्न"
+    en: "Alternative Gemstone"
+  - key: "bhagya_ratna"
+    mr: "भाग्य रत्न"
+    en: "Lucky Gemstone"
+  - key: "anukul_devata"
+    mr: "अनुकूल देवता"
+    en: "Tradition Deity"
+  - key: "shubha_dhatu"
+    mr: "शुभ धातू"
+    en: "Traditional Metal"
+  - key: "shubha_ranga"
+    mr: "शुभ रंग"
+    en: "Traditional Colour"
+  - key: "disha"
+    mr: "दिशा"
+    en: "Direction"
+  - key: "vel"
+    mr: "वेळ"
+    en: "Time of Day"
+  - key: "padartha"
+    mr: "पदार्थ"
+    en: "Traditional Items"
+  - key: "anna"
+    mr: "अन्न"
+    en: "Food / Grain"
+  - key: "dravya"
+    mr: "द्रव्य"
+    en: "Liquid / Offering"
+
+# Rules indexed by Mulank (1..9).
+# Currently ONLY Mulank 7 is populated as DRAFT (approved: false) from reference Page 7 photo.
+# Mulanks 1..6 and 8..9 are intentionally left empty until user adds sourced & approved rules.
+by_mulank:
+  7:
+    source: "Reference report photo Page 7 (printed 25/11/1987 report)"
+    approved: false
+    values:
+      mitrank: {mr: "2, 1, 3, 9", en: "2, 1, 3, 9"}
+      shubha_varsha: {mr: "25, 34, 43, 52, 61", en: "25, 34, 43, 52, 61"}
+      shubha_divas: {mr: "गुरूवार, रविवार, मंगळवार", en: "Thursday, Sunday, Tuesday"}
+      shubha_graha: {mr: "गुरू, सूर्य, मंगळ", en: "Jupiter, Sun, Mars"}
+      ashubha_graha: {mr: "शुक्र, बुध", en: "Venus, Mercury"}
+      mitra_rashi: {mr: "कन्या, तुला", en: "Virgo, Libra"}
+      mitra_lagna: {mr: "कर्क, तुला, धनु, कुंभ", en: "Cancer, Libra, Sagittarius, Aquarius"}
+      shubha_ratna: {mr: "मूंगा", en: "Red Coral (Moonga)"}
+      shubha_upratna: {mr: "संगमूंगी", en: "Sangmoongi"}
+      bhagya_ratna: {mr: "पुखराज", en: "Yellow Sapphire (Pukhraj)"}
+      anukul_devata: {mr: "नरसिंह", en: "Narasimha"}
+      shubha_dhatu: {mr: "ताम्र", en: "Copper"}
+      shubha_ranga: {mr: "रक्त", en: "Red"}
+      disha: {mr: "दक्षिण", en: "South"}
+      vel: {mr: "सूर्योदय", en: "Sunrise"}
+      padartha: {mr: "गुड़, केसर, कस्तुरी, रक्तचंदन", en: "Jaggery, Saffron, Musk, Red Sandalwood"}
+      anna: {mr: "मसूर (मलका)", en: "Red Lentil (Masoor)"}
+      dravya: {mr: "घी", en: "Ghee"}

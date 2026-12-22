@@ -1,0 +1,37 @@
+# Initial DRAFT knowledge entries (Section 0A)
+# IMPORTANT: All entries start with approved: false and are NEVER shown until the user approves them.
+
+- id: "rashi_aries"
+  category: "rashi"
+  source: "Pending user verification (classical Jyotish draft)"
+  approved: false
+  mr: "मेष ही मंगळाच्या स्वामित्वाची अग्नि तत्त्वाची चर राशी आहे."
+  en: "Aries (Mesha) is a movable fire sign ruled by Mars."
+
+- id: "rashi_capricorn"
+  category: "rashi"
+  source: "Pending user verification (classical Jyotish draft)"
+  approved: false
+  mr: "मकर ही शनीच्या स्वामित्वाची भूमि तत्त्वाची चर राशी आहे."
+  en: "Capricorn (Makara) is a movable earth sign ruled by Saturn."
+
+- id: "dosha_sade_sati"
+  category: "dosha"
+  source: "Reference report page 2 (पारंपरिक मान्यता / traditional belief)"
+  approved: false
+  mr: "चंद्र राशीपासून बाराव्या, पहिल्या आणि दुसऱ्या स्थानातून शनीचे भ्रमण साडेसाती म्हणून ओळखले जाते (पारंपरिक मान्यता)."
+  en: "Saturn's transit through the 12th, 1st, and 2nd signs from the natal Moon sign is traditionally known as Sade Sati."
+
+- id: "yoga_vargottama"
+  category: "yoga"
+  source: "Reference report page 3 (वर्गोत्तम ग्रह)"
+  approved: false
+  mr: "राशी आणि नवमांश कुंडलीत एकाच राशीत असलेला ग्रह वर्गोत्तम मानला जातो (पारंपरिक मान्यता)."
+  en: "A planet occupying the same sign in both the Rashi (D1) and Navamsa (D9) charts is traditionally termed Vargottama."
+
+- id: "yoga_pushkar_navamsa"
+  category: "yoga"
+  source: "Reference report page 5 (Pushkar Navamsa)"
+  approved: false
+  mr: "नवमांश कुंडलीतील ठराविक शुभ अंशात असलेला ग्रह पुष्कर नवमांशात मानला जातो (पारंपरिक मान्यता)."
+  en: "A planet placed in specific classical degrees of a sign in the Navamsa chart is traditionally marked as Pushkar Navamsa."

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ t.app_title }}{% endblock %} — Kundaliwala</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="{% if print_mode %}print-preview-mode{% endif %}">
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <a class="brand" href="/?lang={{ lang }}">
+        <span class="brand-mark" aria-hidden="true">ॐ</span>
+        <span class="brand-text">
+          <span class="brand-title">{{ t.app_title }}</span>
+        </span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a class="nav-link" href="/?lang={{ lang }}">{{ t.nav_home }}</a>
+        <a class="nav-link" href="/knowledge?lang={{ lang }}">{{ t.nav_knowledge }}</a>
+        <a class="nav-link" href="/connect?lang={{ lang }}">{{ t.nav_connect }}</a>
+        <a class="nav-link" href="/guide?lang={{ lang }}">{{ t.nav_guide }}</a>
+        <a class="nav-link lang-btn" href="{{ switch_url }}" data-testid="lang-switch">{{ t.lang_switch_label }}</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    {% if not gate.enabled %}
+    <section class="banner banner-error no-print" role="alert" data-testid="gate-banner">
+      <h2>{{ t.gate_failed_title }}</h2>
+      <p>{{ t.gate_failed_desc }}</p>
+      <ul>
+        {% for reason in gate.reasons %}
+        <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="app-footer no-print">
+    <p>{{ t.geonames_attr }}</p>
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

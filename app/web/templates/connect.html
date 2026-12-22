@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_connect }} — {{ t.app_title }}{% endblock %}
+{% block content %}
+<div class="page-stack">
+  <section class="card">
+    <div class="toolbar-row">
+      <h1 class="section-title">{{ t.nav_connect }}</h1>
+      <a class="btn btn-secondary btn-sm" href="/?lang={{ lang }}">← {{ t.btn_back }}</a>
+    </div>
+    <p class="subtitle">
+      {% if lang == 'mr' %}
+        तुमचा फोन आणि लॅपटॉप एकाच Wi-Fi वर जोडा आणि खालील QR कोड मोबाईल कॅमेऱ्याने स्कॅन करा.
+      {% else %}
+        Connect your phone and laptop to the same Wi-Fi network and scan the QR code below.
+      {% endif %}
+    </p>
+
+    <div class="qr-layout">
+      <div class="qr-box">{{ qr_svg | safe }}</div>
+      <div class="qr-info">
+        <p><strong>{{ 'मोबाईल URL' if lang == 'mr' else 'Phone URL' }}:</strong></p>
+        <p class="mono-cell url-pill">{{ phone_url }}</p>
+        <p><strong>{{ 'सुरक्षा PIN' if lang == 'mr' else 'Access PIN' }}:</strong>
+          {% if pin_enabled %}
+            <span class="status-badge badge-approved">{{ 'सक्रिय' if lang == 'mr' else 'Enabled' }}</span>
+            {% if show_pin %}
+              <span class="mono-cell pin-display">{{ app_pin }}</span>
+            {% else %}
+              <span class="meta-label">({{ 'start.bat खिडकीत पहा' if lang == 'mr' else 'check start.bat window' }})</span>
+            {% endif %}
+          {% else %}
+            <span class="status-badge badge-draft">{{ 'बंद (APP_PIN .env मध्ये सेट नाही)' if lang == 'mr' else 'Disabled (APP_PIN not set in .env)' }}</span>
+          {% endif %}
+        </p>
+        <p class="fine-note" style="text-align:left;">
+          {% if lang == 'mr' %}
+            हा ॲप फक्त तुमच्या घरच्या Wi-Fi वर चालतो; तो इंटरनेटवर कुठेही प्रकाशित केलेला नाही.
+          {% else %}
+            This app runs strictly on your local Wi-Fi network and is not deployed publicly.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

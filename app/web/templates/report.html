@@ -1,0 +1,707 @@
+{% extends "base.html" %}
+{% block title %}{{ record.name }} — {{ t.app_title }}{% endblock %}
+
+{% block content %}
+<div class="report-toolbar no-print">
+  <div class="toolbar-row">
+    <a class="btn btn-secondary btn-sm" href="/?lang={{ lang }}">← {{ t.btn_back }}</a>
+    <div class="toolbar-actions">
+      <a class="btn btn-secondary btn-sm" href="/?lang={{ lang }}&edit={{ record.id }}">{{ t.btn_edit }}</a>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-print">{{ t.btn_print }}</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-download-pdf"
+              data-pdf-url="/kundali/{{ record.id }}/pdf?lang={{ lang }}"
+              data-label="{{ t.btn_pdf }}"
+              data-loading="{{ t.btn_pdf_loading }}">{{ t.btn_pdf }}</button>
+    </div>
+  </div>
+  <nav class="page-jumps" aria-label="{{ t.page_nav_label }}">
+    <a href="#page-1" class="jump-pill">{{ t.page_1 }}</a>
+    <a href="#page-2" class="jump-pill">{{ t.page_2 }}</a>
+    <a href="#page-3" class="jump-pill">{{ t.page_3 }}</a>
+    <a href="#page-4" class="jump-pill">{{ t.page_4 }}</a>
+    <a href="#page-5" class="jump-pill">{{ t.page_5 }}</a>
+    <a href="#page-6" class="jump-pill">{{ t.page_6 }}</a>
+    <a href="#page-7" class="jump-pill">{{ t.page_7 }}</a>
+    <a href="#page-8" class="jump-pill">{{ t.page_8 }}</a>
+  </nav>
+</div>
+
+<!-- Phone/Tablet Tab Switcher (< 1024px) -->
+<div class="view-tabs no-print" role="tablist" aria-label="Report or Chat">
+  <button type="button" class="view-tab active" role="tab" aria-selected="true" data-tab="report" id="tab-btn-report">{{ t.tab_report }}</button>
+  <button type="button" class="view-tab" role="tab" aria-selected="false" data-tab="chat" id="tab-btn-chat">{{ t.tab_chat }}</button>
+</div>
+
+<div class="report-shell">
+<div class="report-main-col" id="report-tab-panel">
+{% if chart.meta.time_unknown %}
+<div class="banner banner-warn no-print">{{ t.r_time_unknown_banner }}</div>
+{% endif %}
+
+<div class="report-pages">
+  <!-- PAGE 1: Cover & Birth Details -->
+  <section id="page-1" class="a4-page">
+    <div class="a4-inner cover-page">
+      <div class="cover-ornament">
+        <p class="cover-invocation">{{ t.r_cover_subtitle }}</p>
+        <h1 class="cover-title">{{ t.r_cover_title }}</h1>
+        <div class="cover-rule"></div>
+        <h2 class="cover-name">{{ record.name }}</h2>
+      </div>
+
+      <div class="report-box">
+        <h3 class="pill-heading">{{ t.r_birth_details }}</h3>
+        <div class="table-scroll">
+          <table class="report-table kv-table">
+            <tbody>
+              <tr><th>{{ t.field_name }}</th><td>{{ record.name }}</td></tr>
+              {% if record.gender %}
+              <tr><th>{{ t.field_gender }}</th><td>{% if record.gender == 'Male' %}{{ t.gender_male }}{% elif record.gender == 'Female' %}{{ t.gender_female }}{% else %}{{ record.gender }}{% endif %}</td></tr>
+              {% endif %}
+              <tr><th>{{ t.field_dob }}</th><td>{{ chart.input.date }}</td></tr>
+              <tr><th>{{ t.field_time }}</th><td>{% if chart.meta.time_unknown %}— ({{ t.field_time_unknown }}){% else %}{{ chart.input.time }}{% endif %}</td></tr>
+              <tr><th>{{ t.r_p_vara }}</th><td>{{ chart.panchang.vara.mr if lang == 'mr' else chart.panchang.vara.en }}</td></tr>
+              <tr><th>{{ t.r_birth_place_label }}</th><td>{{ record.place_name }}</td></tr>
+              <tr><th>{{ t.confirm_lat }} / {{ t.confirm_lon }}</th><td>{{ "%.4f"|format(record.lat) }}°, {{ "%.4f"|format(record.lon) }}°</td></tr>
+              <tr><th>{{ t.confirm_tz }}</th><td>{{ record.tz_name }} ({{ chart.meta.utc_offset_str }})</td></tr>
+              {% if chart.panchang.sunrise %}
+              <tr><th>{{ t.r_sunrise_time }} / {{ t.r_sunset_time }}</th><td>{{ chart.panchang.sunrise.sunrise.time_sec }} / {{ chart.panchang.sunrise.sunset.time_sec }}</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="report-box">
+        <h3 class="pill-heading">{{ t.r_calc_settings }}</h3>
+        <div class="table-scroll">
+          <table class="report-table kv-table">
+            <tbody>
+              <tr><th>{{ t.r_ayanamsa }}</th><td>{{ chart.meta.ayanamsa_name }} ({{ "%.4f"|format(chart.meta.ayanamsa_deg) }}°)</td></tr>
+              <tr><th>{{ t.r_node_mode }}</th><td>{{ t.r_node_true if chart.meta.node_mode == 'true' else t.r_node_mean }}</td></tr>
+              <tr><th>{{ t.r_chalit_sys }}</th><td>{{ cfg.houses.chalit_system }}</td></tr>
+              <tr><th>{{ t.r_cusp_sys }}</th><td>{{ cfg.houses.cusp_system }} (KP)</td></tr>
+              <tr><th>{{ t.r_sunrise_mode }}</th><td>{{ cfg.panchang.sunrise_mode }}</td></tr>
+              <tr><th>{{ t.r_mandi_mode }}</th><td>{{ cfg.panchang.mandi_mode }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="fine-note">{{ t.r_page1_note }}</p>
+      <div class="page-footer">...1...</div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: Panchang, Avakahada, Ghat Chakra, Sade Sati -->
+  <section id="page-2" class="a4-page">
+    <div class="a4-inner">
+      <div class="report-box">
+        <h2 class="pill-heading">{{ t.r_panchang_title }}</h2>
+        <div class="table-scroll">
+          <table class="report-table panchang-table">
+            <thead>
+              <tr>
+                <th colspan="2">{{ t.r_col_varga }}</th>
+                <th>{{ t.r_col_start }}</th>
+                <th>{{ t.r_col_end }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for key, label in [('rashi', t.r_p_rashi), ('tithi', t.r_p_tithi), ('nakshatra', t.r_p_nakshatra), ('yoga', t.r_p_yoga), ('karana', t.r_p_karana)] %}
+                {% for ent in chart.panchang[key].entries %}
+                <tr class="{% if ent.is_current %}row-current{% endif %}">
+                  {% if loop.first %}<td rowspan="3" class="varga-cell">{{ label }}</td>{% endif %}
+                  <td class="nowrap">
+                    {% if ent.is_current %}<span class="check-mark">✓</span>{% endif %}
+                    {{ ent.mr_short if (lang == 'mr' and ent.mr_short is defined) else (ent.mr if lang == 'mr' else ent.en) }}
+                  </td>
+                  <td class="mono-cell nowrap">{{ ent.start.date }} {{ ent.start.time }}</td>
+                  <td class="mono-cell nowrap">{{ ent.end.date }} {{ ent.end.time }}</td>
+                </tr>
+                {% endfor %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col-boxes">
+        <div class="report-box">
+          <h3 class="pill-heading">{{ t.r_avakahada_title }}</h3>
+          <div class="table-scroll">
+            <table class="report-table kv-table compact-table">
+              <tbody>
+                {% for key, label in [
+                  ('yoga', t.r_av_yoga), ('karana', t.r_av_karana), ('varna', t.r_av_varna),
+                  ('tatva', t.r_av_tatva), ('vashya', t.r_av_vashya), ('varga', t.r_av_varga),
+                  ('yoni', t.r_av_yoni), ('gana', t.r_av_gana), ('yunja', t.r_av_yunja), ('nadi', t.r_av_nadi)
+                ] %}
+                <tr>
+                  <th>{{ label }}</th>
+                  <td class="{% if not chart.avakahada[key].confirmed %}unconfirmed-cell{% endif %}">
+                    {{ chart.avakahada[key].mr if lang == 'mr' else chart.avakahada[key].en }}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-box">
+          <h3 class="pill-heading">{{ t.r_ghat_title }}</h3>
+          <div class="table-scroll">
+            <table class="report-table kv-table compact-table">
+              <tbody>
+                {% for key, label in [
+                  ('masa', t.r_gh_masa), ('tithi', t.r_gh_tithi), ('divas', t.r_gh_divas),
+                  ('nakshatra', t.r_gh_nakshatra), ('yoga', t.r_gh_yoga), ('karana', t.r_gh_karana),
+                  ('prahar', t.r_gh_prahar), ('chandra', t.r_gh_chandra), ('stree_chandra', t.r_gh_stree_chandra)
+                ] %}
+                <tr>
+                  <th>{{ label }}</th>
+                  <td class="{% if not chart.ghat_chakra.confirmed %}unconfirmed-cell{% endif %}">{{ chart.ghat_chakra.fields[key] }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-box">
+        <h3 class="pill-heading">{{ t.r_sadesati_title }}</h3>
+        <div class="table-scroll">
+          <table class="report-table sadesati-table">
+            <tbody>
+              {% for p in chart.sade_sati.periods %}
+              <tr>
+                <td class="nowrap"><strong>{{ p.label_mr if lang == 'mr' else p.label_en }}</strong></td>
+                <td class="mono-cell center">{{ p.start_display }}</td>
+                <td class="center">—</td>
+                <td class="mono-cell center">{{ p.end_display }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="fine-note">{{ t.r_sadesati_note }}</p>
+      </div>
+
+      <div class="page-footer">...2...</div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: Nirayana Graha Table & Lagna Kundali -->
+  <section id="page-3" class="a4-page">
+    <div class="a4-inner">
+      <div class="report-box">
+        <h2 class="pill-heading">{{ t.r_graha_title }}</h2>
+        <div class="table-scroll">
+          <table class="report-table graha-table">
+            <thead>
+              <tr>
+                <th>{{ t.r_col_graha }}</th>
+                <th>{{ t.r_col_rashi_deg }}</th>
+                <th>{{ t.r_col_nak_pada }}</th>
+                <th>{{ t.r_col_r_lord }}</th>
+                <th>{{ t.r_col_n_lord }}</th>
+                <th>{{ t.r_col_sub_lord }}</th>
+                <th>{{ t.r_col_avastha }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in chart.bodies %}
+              <tr>
+                <td class="nowrap">
+                  <strong>{{ b.name_mr_short if lang == 'mr' else b.name_en }}</strong>
+                  {% if b.retrograde and b.key not in ['Asc', 'Mandi', 'BhagyaSaham'] %}
+                    <span class="retro-badge">{{ t.r_retro_mark }}</span>
+                  {% endif %}
+                </td>
+                <td class="mono-cell nowrap">{{ b.rashi_mr if lang == 'mr' else b.rashi_en }} {{ b.dms }}</td>
+                <td class="nowrap">{{ b.nakshatra_mr_short if lang == 'mr' else b.nakshatra_en }} ({{ b.pada }})</td>
+                <td class="nowrap">{{ lord_display(b.rashi_lord) }}</td>
+                <td class="nowrap">{{ lord_display(b.nakshatra_lord) }}</td>
+                <td class="nowrap">{{ lord_display(b.sub_lord) }}</td>
+                <td class="nowrap">{{ b.avastha_mr if lang == 'mr' else b.avastha_en }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="fine-note"><em>Note: {{ t.r_node_true if chart.meta.node_mode == 'true' else t.r_node_mean }} selected</em></p>
+      </div>
+
+      {% if svgs.lagna %}
+      <div class="chart-block">
+        <h3 class="chart-title">{{ t.r_lagna_chart_title }}</h3>
+        <div class="svg-wrap">{{ svgs.lagna | safe }}</div>
+        <div class="chart-footnotes">
+          <p><strong>{{ t.r_vargottama_label }}:</strong> {{ vargottama_names | join(', ') if vargottama_names else t.r_none }}</p>
+          <p>{{ t.r_chalit_shift_note }}</p>
+        </div>
+      </div>
+      {% else %}
+      <div class="banner banner-warn">{{ t.r_time_unknown_banner }}</div>
+      {% endif %}
+
+      <div class="page-footer">...3...</div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: Chalit & KP Cusp Charts and Tables -->
+  <section id="page-4" class="a4-page">
+    <div class="a4-inner">
+      {% if chart.houses %}
+      <div class="chart-block chart-block-sm">
+        <h2 class="chart-title">{{ t.r_chalit_chart_title }}</h2>
+        <div class="svg-wrap svg-wrap-sm">{{ svgs.chalit | safe }}</div>
+      </div>
+
+      <div class="two-col-boxes">
+        <div class="report-box">
+          <h3 class="pill-heading">{{ t.r_chalit_table_title }}</h3>
+          <div class="table-scroll">
+            <table class="report-table compact-table">
+              <thead>
+                <tr>
+                  <th>{{ t.r_col_bhava }}</th>
+                  <th>{{ t.r_col_start }}</th>
+                  <th>{{ t.r_col_madhya }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for bh in chart.houses.chalit_bhavas %}
+                <tr>
+                  <td class="center">{{ bh.house }}</td>
+                  <td class="mono-cell nowrap">{{ bh.start.rashi_mr if lang == 'mr' else bh.start.rashi_en }} {{ bh.start.dms }}</td>
+                  <td class="mono-cell nowrap">{{ bh.mid.rashi_mr if lang == 'mr' else bh.mid.rashi_en }} {{ bh.mid.dms }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-box">
+          <h3 class="pill-heading">{{ t.r_cusp_table_title }}</h3>
+          <div class="table-scroll">
+            <table class="report-table compact-table">
+              <thead>
+                <tr>
+                  <th>{{ t.r_col_bhava }}</th>
+                  <th>{{ t.r_col_rashi_deg }}</th>
+                  <th>{{ t.r_col_r_lord }}</th>
+                  <th>{{ t.r_col_n_lord }}</th>
+                  <th>{{ t.r_col_sub_lord }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in chart.houses.kp_cusps %}
+                <tr>
+                  <td class="center">{{ c.house }}</td>
+                  <td class="mono-cell nowrap">{{ c.rashi_mr if lang == 'mr' else c.rashi_en }} {{ c.dms }}</td>
+                  <td class="nowrap">{{ lord_display(c.rashi_lord) }}</td>
+                  <td class="nowrap">{{ lord_display(c.nakshatra_lord) }}</td>
+                  <td class="nowrap">{{ lord_display(c.sub_lord) }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-block chart-block-sm">
+        <h3 class="chart-title">{{ t.r_cusp_chart_title }}</h3>
+        <div class="svg-wrap svg-wrap-sm">{{ svgs.cusp | safe }}</div>
+      </div>
+      {% else %}
+      <div class="banner banner-warn">{{ t.r_time_unknown_banner }}</div>
+      {% endif %}
+
+      <div class="page-footer">...4...</div>
+    </div>
+  </section>
+
+  <!-- PAGE 5: Tarachakra, Chandra Kundali, Navamsa Kundali -->
+  <section id="page-5" class="a4-page">
+    <div class="a4-inner">
+      <div class="report-box">
+        <h2 class="pill-heading">{{ t.r_tara_title }}</h2>
+        <div class="table-scroll">
+          <table class="report-table tara-table">
+            <thead>
+              <tr>
+                {% for col in chart.tarachakra.columns %}
+                <th>{{ col.tara_mr if lang == 'mr' else col.tara_en }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row_idx in range(3) %}
+              <tr>
+                {% for col in chart.tarachakra.columns %}
+                <td class="nowrap">{{ col.nakshatras[row_idx].mr_short if lang == 'mr' else col.nakshatras[row_idx].en }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+              <tr class="tara-lord-row">
+                {% for col in chart.tarachakra.columns %}
+                <td class="nowrap"><strong>{{ lord_display(col.lord) }}</strong></td>
+                {% endfor %}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-block chart-block-sm">
+        <h3 class="chart-title">{{ t.r_chandra_chart_title }}</h3>
+        <div class="svg-wrap">{{ svgs.chandra | safe }}</div>
+      </div>
+
+      <div class="chart-block chart-block-sm">
+        <h3 class="chart-title">{{ t.r_navamsa_chart_title }}</h3>
+        <div class="svg-wrap">{{ svgs.navamsa | safe }}</div>
+        <p class="pushkar-legend">
+          <svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true">
+            <path d="M0,4 C-5,-1 -5,-6 0,-7 C5,-6 5,-1 0,4 Z" fill="#1f2937" fill-opacity="0.72"/>
+            <path d="M-2,3 C-8,1 -9,-3 -4,-3" fill="none" stroke="#1f2937" stroke-width="1"/>
+            <path d="M2,3 C8,1 9,-3 4,-3" fill="none" stroke="#1f2937" stroke-width="1"/>
+          </svg>
+          {{ t.r_pushkar_legend }}
+        </p>
+      </div>
+
+      <div class="page-footer">...5...</div>
+    </div>
+  </section>
+
+  <!-- PAGE 6: Vimshottari Mahadasha & Antardasha -->
+  <section id="page-6" class="a4-page">
+    <div class="a4-inner">
+      <div class="report-box">
+        <h2 class="pill-heading">{{ t.r_dasha_title }}</h2>
+        <div class="dasha-summary">
+          <div>
+            <span class="meta-label">{{ t.r_dasha_nakshatra }}:</span>
+            <strong>{{ chart.dasha.moon_nakshatra_mr if lang == 'mr' else chart.dasha.moon_nakshatra_en }}</strong>
+          </div>
+          <div>
+            <span class="meta-label">{{ t.r_dasha_balance }}:</span>
+            <strong>
+              {{ lord_display(chart.dasha.birth_dasha_lord) }} —
+              {{ chart.dasha.balance_ymd.years }} {{ t.r_dasha_years_fmt }}
+              {{ chart.dasha.balance_ymd.months }} {{ t.r_dasha_months_fmt }}
+              {{ chart.dasha.balance_ymd.days }} {{ t.r_dasha_days_fmt }}
+            </strong>
+          </div>
+          <div>
+            <span class="meta-label">{{ t.r_dasha_year_len_label }}:</span>
+            <span class="mono-cell">{{ chart.dasha.year_length_days }} {{ t.r_dasha_year_len_unit }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dasha-grid">
+        {% for m in chart.dasha.mahadashas %}
+        {% set is_curr_m = (m.start_iso <= today_iso and today_iso < m.end_iso) %}
+        <div class="dasha-card {% if is_curr_m %}dasha-card-current{% endif %}">
+          <div class="dasha-card-head">
+            <div class="dasha-lord-title">
+              <strong>{{ lord_display(m.lord) }}</strong> ({{ m.years }} {{ t.r_dasha_years_fmt }})
+              {% if is_curr_m %}<span class="dasha-now-badge">{{ t.r_dasha_current_badge }}</span>{% endif %}
+            </div>
+            <div class="dasha-span mono-cell">{{ m.start_display }} – {{ m.end_display }}</div>
+          </div>
+          <div class="table-scroll">
+            <table class="report-table dasha-table">
+              <thead>
+                <tr>
+                  <th>{{ t.r_dasha_col_antar }}</th>
+                  <th>{{ t.r_col_start }}</th>
+                  <th>{{ t.r_dasha_col_end }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for a in m.antardashas %}
+                {% set is_curr_a = (is_curr_m and a.start_iso <= today_iso and today_iso < a.end_iso) %}
+                <tr class="{% if is_curr_a %}dasha-row-current{% elif a.before_birth %}dasha-row-prebirth{% endif %}">
+                  <td class="nowrap">
+                    {% if is_curr_a %}<span class="check-mark">✓</span>{% endif %}
+                    {{ lord_display(a.lord) }}
+                  </td>
+                  <td class="mono-cell nowrap">{{ a.start_display }}</td>
+                  <td class="mono-cell nowrap">{{ a.end_display }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <p class="fine-note">{{ t.r_dasha_calibration_note }}</p>
+      <div class="page-footer">...6...</div>
+    </div>
+  </section>
+
+  <!-- PAGE 7: Shubhashubh Gyan (Editable Rules + Traditional Beliefs Notice) -->
+  <section id="page-7" class="a4-page">
+    <div class="a4-inner">
+      <div class="report-box">
+        <h2 class="pill-heading">{{ t.r_shubh_title }}</h2>
+        <p class="shubh-disclaimer">{{ shubhashubh.disclaimer }}</p>
+        <p class="shubh-status-note">
+          {% if lang == 'mr' %}
+            गणना स्थिती: {{ shubhashubh.confirmed_count }}/{{ shubhashubh.total_rows }} नोंदी सूत्रानुसार/मंजूर (BPHS लग्न स्वामी, भाग्येश व मूलांक). उर्वरित नोंदींसाठी नियम पडताळणी बाकी आहे.
+          {% else %}
+            Status: {{ shubhashubh.confirmed_count }}/{{ shubhashubh.total_rows }} rows computed/approved (BPHS Lagna lord, 9th lord &amp; Mulank formula). Remaining rows await verified rule approval.
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="report-box">
+        <div class="table-scroll">
+          <table class="report-table kv-table shubh-table">
+            <tbody>
+              <tr>
+                <th>{{ t.r_shubh_mulank }}</th>
+                <td><strong>{{ shubhashubh.mulank }}</strong></td>
+              </tr>
+              <tr>
+                <th>{{ t.r_shubh_bhagyank }}</th>
+                <td><strong>{{ shubhashubh.bhagyank }}</strong></td>
+              </tr>
+              {% for row in shubhashubh.rows %}
+              <tr>
+                <th>{{ row.label }}</th>
+                <td class="{% if not row.confirmed %}unconfirmed-cell{% endif %}">{{ row.value }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% if shubhashubh.approved and shubhashubh.source %}
+      <p class="fine-note">Source: {{ shubhashubh.source }}</p>
+      {% endif %}
+      <div class="page-footer">...7...</div>
+    </div>
+  </section>
+
+  <!-- PAGE 8: Beginner-Friendly Plain-Language Summary -->
+  <section id="page-8" class="a4-page">
+    <div class="a4-inner summary-page">
+      <div class="report-box">
+        <h2 class="pill-heading">{{ t.r_sum_title }}</h2>
+        <p class="summary-subtitle">{{ t.r_sum_subtitle }}</p>
+      </div>
+
+      <div class="report-box">
+        <h3 class="summary-section-head">{{ t.r_sum_highlights }}</h3>
+        <div class="summary-cards">
+          <div class="summary-card">
+            <div class="sum-label">{{ t.r_sum_moon_label }}</div>
+            <div class="sum-value">{{ summary.moon_rashi }}</div>
+            <div class="sum-desc">{{ t.r_sum_moon_desc }}: <strong>{{ summary.moon_rashi_lord }}</strong>.</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">{{ t.r_sum_asc_label }}</div>
+            {% if summary.asc_rashi %}
+            <div class="sum-value">{{ summary.asc_rashi }}</div>
+            <div class="sum-desc">{{ t.r_sum_asc_desc }}: <strong>{{ summary.asc_rashi_lord }}</strong>.</div>
+            {% else %}
+            <div class="sum-value">—</div>
+            <div class="sum-desc">{{ t.r_sum_asc_unknown }}</div>
+            {% endif %}
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">{{ t.r_sum_nak_label }}</div>
+            <div class="sum-value">{{ summary.nakshatra }} ({{ summary.pada }})</div>
+            <div class="sum-desc">{{ t.r_sum_nak_desc }}: <strong>{{ summary.nakshatra_lord }}</strong>.</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">{{ t.r_sum_sun_label }}</div>
+            <div class="sum-value">{{ summary.sun_rashi }}</div>
+            <div class="sum-desc">
+              {{ t.r_sum_sun_desc }}
+              {% if summary.tropical_sun_rashi %}
+                <br><strong>{{ 'पाश्चात्य / सायन सूर्य राशी' if lang == 'mr' else 'Western (Tropical) Sun' }}:</strong> {{ summary.tropical_sun_rashi }}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">{{ t.r_sum_panchang_label }}</div>
+            <div class="sum-value">{{ summary.vara }} · {{ summary.tithi }}</div>
+            <div class="sum-desc">{{ t.r_sum_panchang_desc }}</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">{{ t.r_sum_num_label }}</div>
+            <div class="sum-value">{{ t.r_shubh_mulank }} {{ summary.mulank }} · {{ t.r_shubh_bhagyank }} {{ summary.bhagyank }}</div>
+            <div class="sum-desc">{{ t.r_sum_num_desc }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-box">
+        <h3 class="summary-section-head">{{ t.r_sum_now_title }}</h3>
+        <div class="two-col-boxes">
+          <div class="summary-card summary-card-accent">
+            <div class="sum-label">{{ t.r_sum_dasha_label }}</div>
+            {% if summary.current_dasha %}
+            <div class="sum-value">
+              {{ summary.current_dasha.maha_lord }}
+              {% if summary.current_dasha.antar_lord %} / {{ summary.current_dasha.antar_lord }}{% endif %}
+            </div>
+            <div class="sum-desc mono-cell">
+              {{ summary.current_dasha.maha_start }} – {{ summary.current_dasha.maha_end }}
+              {% if summary.current_dasha.antar_start %}
+                <br>{{ summary.current_dasha.antar_lord }}: {{ summary.current_dasha.antar_start }} – {{ summary.current_dasha.antar_end }}
+              {% endif %}
+            </div>
+            {% else %}
+            <div class="sum-value">—</div>
+            {% endif %}
+            <div class="sum-desc">{{ t.r_sum_dasha_desc }}</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">{{ t.r_sum_ss_label }}</div>
+            {% if summary.ss_current %}
+            <div class="sum-value">{{ summary.ss_current.label }} ({{ t.r_sum_ss_active }})</div>
+            <div class="sum-desc mono-cell">{{ summary.ss_current.start }} – {{ summary.ss_current.end }}</div>
+            {% else %}
+            <div class="sum-value">{{ t.r_sum_ss_none }}</div>
+            {% endif %}
+            {% if summary.ss_next %}
+            <div class="sum-desc">
+              <strong>{{ t.r_sum_ss_next }}:</strong> {{ summary.ss_next.label }}
+              (<span class="mono-cell">{{ summary.ss_next.start }} – {{ summary.ss_next.end }}</span>)
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="report-box">
+        <h3 class="summary-section-head">{{ t.r_sum_traits_title }}</h3>
+        <div class="table-scroll">
+          <table class="report-table compact-table summary-table">
+            <tbody>
+              <tr>
+                <th>{{ t.r_sum_retro_label }}</th>
+                <td>
+                  <strong>{{ summary.retrograde | join(', ') if summary.retrograde else t.r_sum_none }}</strong>
+                  <div class="sum-inline-desc">{{ t.r_sum_retro_desc }}</div>
+                </td>
+              </tr>
+              <tr>
+                <th>{{ t.r_sum_varg_label }}</th>
+                <td>
+                  <strong>{{ summary.vargottama | join(', ') if summary.vargottama else t.r_sum_none }}</strong>
+                  <div class="sum-inline-desc">{{ t.r_sum_varg_desc }}</div>
+                </td>
+              </tr>
+              <tr>
+                <th>{{ t.r_sum_pushkar_label }}</th>
+                <td>
+                  <strong>{{ summary.pushkar | join(', ') if summary.pushkar else t.r_sum_none }}</strong>
+                  <div class="sum-inline-desc">{{ t.r_sum_pushkar_desc }}</div>
+                </td>
+              </tr>
+              {% if not summary.time_unknown %}
+              <tr>
+                <th>{{ t.r_sum_chalit_label }}</th>
+                <td>
+                  {% if summary.chalit_shifted %}
+                    <strong>
+                      {% for c in summary.chalit_shifted %}{{ c.name }} ({{ c.from_h }}→{{ c.to_h }}){% if not loop.last %}, {% endif %}{% endfor %}
+                    </strong>
+                  {% else %}
+                    <strong>{{ t.r_sum_none }}</strong>
+                  {% endif %}
+                  <div class="sum-inline-desc">{{ t.r_sum_chalit_desc }}</div>
+                </td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="report-box">
+        <h3 class="summary-section-head">{{ t.r_sum_guide_title }}</h3>
+        <div class="table-scroll">
+          <table class="report-table compact-table summary-table">
+            <tbody>
+              <tr><th>{{ t.page_1 }}</th><td>{{ t.r_sum_guide_p1 }}</td></tr>
+              <tr><th>{{ t.page_2 }}</th><td>{{ t.r_sum_guide_p2 }}</td></tr>
+              <tr><th>{{ t.page_3 }}</th><td>{{ t.r_sum_guide_p3 }}</td></tr>
+              <tr><th>{{ t.page_4 }}</th><td>{{ t.r_sum_guide_p4 }}</td></tr>
+              <tr><th>{{ t.page_5 }}</th><td>{{ t.r_sum_guide_p5 }}</td></tr>
+              <tr><th>{{ t.page_6 }}</th><td>{{ t.r_sum_guide_p6 }}</td></tr>
+              <tr><th>{{ t.page_7 }}</th><td>{{ t.r_sum_guide_p7 }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="report-box">
+        <h3 class="summary-section-head">{{ t.r_sum_kb_title }}</h3>
+        {% if summary.approved_notes %}
+        <ul class="summary-kb-list">
+          {% for n in summary.approved_notes %}
+          <li>{{ n.text }} <span class="sum-inline-desc">([{{ n.id }}] — {{ n.source }})</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="sum-kb-empty">{{ t.r_sum_kb_empty }}</p>
+        {% endif %}
+      </div>
+
+      <p class="shubh-disclaimer">{{ t.r_sum_disclaimer }}</p>
+      <div class="page-footer">...8...</div>
+    </div>
+  </section>
+</div>
+</div>
+
+<!-- Chatbot Panel (side panel on laptop, separate tab on phone) -->
+<aside class="chat-panel no-print" id="chat-tab-panel"
+       data-chat-url="/api/kundali/{{ record.id }}/chat"
+       data-lang="{{ lang }}"
+       data-label-send="{{ t.chat_send }}"
+       data-label-sending="{{ t.chat_sending }}"
+       data-label-retry="{{ t.chat_retry }}"
+       data-label-sources="{{ t.chat_sources_label }}"
+       data-label-no-kb="{{ t.chat_no_kb_match }}"
+       data-label-rejected="{{ t.chat_rejected_note }}">
+  <div class="chat-card">
+    <h2 class="chat-title">{{ t.chat_title }}</h2>
+    <p class="chat-privacy">{{ t.chat_privacy_note }}</p>
+    <div id="chat-messages" class="chat-messages" aria-live="polite">
+      <div class="chat-empty">{{ t.chat_empty }}</div>
+    </div>
+    <form id="chat-form" class="chat-form">
+      <label for="chat-input" class="sr-only">{{ t.chat_title }}</label>
+      <textarea id="chat-input" rows="2" maxlength="1000" placeholder="{{ t.chat_placeholder }}"></textarea>
+      <div class="chat-form-actions">
+        <button type="submit" id="chat-send-btn" class="btn btn-primary">{{ t.chat_send }}</button>
+        <button type="button" id="chat-retry-btn" class="btn btn-secondary" hidden>{{ t.chat_retry }}</button>
+      </div>
+    </form>
+  </div>
+</aside>
+</div>
+{% endblock %}

@@ -1,0 +1,187 @@
+# Ghat Chakra table (Page 2) — editable & approval-gated
+# IMPORTANT (Working Rule 0.1):
+# - Capricorn (index 9 / मकर) is DIRECTLY VERIFIED against the printed Marathi reference report Page 2 photo.
+# - Other 11 signs vary across regional panchang editions (e.g. Date Panchang vs North Indian Hindi Panchang).
+#   They are seeded as DRAFT (approved: false) so you can verify against your preferred Marathi Panchang
+#   (like Date Panchang) and click Approve on /knowledge before they appear in printed reports.
+
+by_rashi:
+  9:  # Capricorn / मकर
+    rashi_mr: "मकर"
+    rashi_en: "Capricorn"
+    approved: true
+    source: "Verified directly from printed Marathi reference report Page 2 photo"
+    masa: {mr: "वैशाख", en: "Vaishakha"}
+    tithi: {mr: "4-9-14", en: "4-9-14 (Rikta)"}
+    divas: {mr: "मंगळवार", en: "Tuesday"}
+    nakshatra: {mr: "रोहिणी", en: "Rohini"}
+    yoga: {mr: "वैधृति", en: "Vaidhriti"}
+    karana: {mr: "शकुनि", en: "Shakuni"}
+    prahar: {mr: "4", en: "4"}
+    chandra: {mr: "सिंह", en: "Leo"}
+    stree_chandra: {mr: "वृश्चिक", en: "Scorpio"}
+
+  0:  # Aries / मेष
+    rashi_mr: "मेष"
+    rashi_en: "Aries"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "कार्तिक", en: "Kartika"}
+    tithi: {mr: "1-6-11", en: "1-6-11 (Nanda)"}
+    divas: {mr: "रविवार", en: "Sunday"}
+    nakshatra: {mr: "मघा", en: "Magha"}
+    yoga: {mr: "विष्कंभ", en: "Vishkambha"}
+    karana: {mr: "बव", en: "Bava"}
+    prahar: {mr: "1", en: "1"}
+    chandra: {mr: "मेष", en: "Aries"}
+    stree_chandra: {mr: "मेष", en: "Aries"}
+
+  1:  # Taurus / वृषभ
+    rashi_mr: "वृषभ"
+    rashi_en: "Taurus"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "मार्गशीर्ष", en: "Margashirsha"}
+    tithi: {mr: "5-10-15", en: "5-10-15 (Poorna)"}
+    divas: {mr: "शनिवार", en: "Saturday"}
+    nakshatra: {mr: "हस्त", en: "Hasta"}
+    yoga: {mr: "सुकर्मा", en: "Sukarma"}
+    karana: {mr: "शकुनि", en: "Shakuni"}
+    prahar: {mr: "4", en: "4"}
+    chandra: {mr: "सिंह", en: "Leo"}
+    stree_chandra: {mr: "वृश्चिक", en: "Scorpio"}
+
+  2:  # Gemini / मिथुन
+    rashi_mr: "मिथुन"
+    rashi_en: "Gemini"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "आषाढ", en: "Ashadha"}
+    tithi: {mr: "2-7-12", en: "2-7-12 (Bhadra)"}
+    divas: {mr: "सोमवार", en: "Monday"}
+    nakshatra: {mr: "स्वाती", en: "Swati"}
+    yoga: {mr: "परिघ", en: "Parigha"}
+    karana: {mr: "चतुष्पाद", en: "Chatushpada"}
+    prahar: {mr: "3", en: "3"}
+    chandra: {mr: "धनु", en: "Sagittarius"}
+    stree_chandra: {mr: "तुळ", en: "Libra"}
+
+  3:  # Cancer / कर्क
+    rashi_mr: "कर्क"
+    rashi_en: "Cancer"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "पौष", en: "Pausha"}
+    tithi: {mr: "2-7-12", en: "2-7-12 (Bhadra)"}
+    divas: {mr: "बुधवार", en: "Wednesday"}
+    nakshatra: {mr: "अनुराधा", en: "Anuradha"}
+    yoga: {mr: "व्याघात", en: "Vyaghata"}
+    karana: {mr: "नाग", en: "Naga"}
+    prahar: {mr: "1", en: "1"}
+    chandra: {mr: "वृषभ", en: "Taurus"}
+    stree_chandra: {mr: "धनु", en: "Sagittarius"}
+
+  4:  # Leo / सिंह
+    rashi_mr: "सिंह"
+    rashi_en: "Leo"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "ज्येष्ठ", en: "Jyeshtha"}
+    tithi: {mr: "3-8-13", en: "3-8-13 (Jaya)"}
+    divas: {mr: "शनिवार", en: "Saturday"}
+    nakshatra: {mr: "मूळ", en: "Mula"}
+    yoga: {mr: "वज्र", en: "Vajra"}
+    karana: {mr: "किंस्तुघ्न", en: "Kimstughna"}
+    prahar: {mr: "4", en: "4"}
+    chandra: {mr: "कन्या", en: "Virgo"}
+    stree_chandra: {mr: "मकर", en: "Capricorn"}
+
+  5:  # Virgo / कन्या
+    rashi_mr: "कन्या"
+    rashi_en: "Virgo"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "भाद्रपद", en: "Bhadrapada"}
+    tithi: {mr: "5-10-15", en: "5-10-15 (Poorna)"}
+    divas: {mr: "शनिवार", en: "Saturday"}
+    nakshatra: {mr: "श्रवण", en: "Shravana"}
+    yoga: {mr: "सिद्धि", en: "Siddhi"}
+    karana: {mr: "बव", en: "Bava"}
+    prahar: {mr: "3", en: "3"}
+    chandra: {mr: "मकर", en: "Capricorn"}
+    stree_chandra: {mr: "मीन", en: "Pisces"}
+
+  6:  # Libra / तुळ
+    rashi_mr: "तुळ"
+    rashi_en: "Libra"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "माघ", en: "Magha"}
+    tithi: {mr: "4-9-14", en: "4-9-14 (Rikta)"}
+    divas: {mr: "गुरुवार", en: "Thursday"}
+    nakshatra: {mr: "शततारका", en: "Shatabhisha"}
+    yoga: {mr: "व्यतीपात", en: "Vyatipata"}
+    karana: {mr: "बालव", en: "Balava"}
+    prahar: {mr: "2", en: "2"}
+    chandra: {mr: "मिथुन", en: "Gemini"}
+    stree_chandra: {mr: "तुळ", en: "Libra"}
+
+  7:  # Scorpio / वृश्चिक
+    rashi_mr: "वृश्चिक"
+    rashi_en: "Scorpio"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "आश्विन", en: "Ashwina"}
+    tithi: {mr: "1-6-11", en: "1-6-11 (Nanda)"}
+    divas: {mr: "शुक्रवार", en: "Friday"}
+    nakshatra: {mr: "रेवती", en: "Revati"}
+    yoga: {mr: "वरीयान", en: "Variyan"}
+    karana: {mr: "कौलव", en: "Kaulava"}
+    prahar: {mr: "2", en: "2"}
+    chandra: {mr: "तुळ", en: "Libra"}
+    stree_chandra: {mr: "कर्क", en: "Cancer"}
+
+  8:  # Sagittarius / धनु
+    rashi_mr: "धनु"
+    rashi_en: "Sagittarius"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "फाल्गुन", en: "Phalguna"}
+    tithi: {mr: "3-8-13", en: "3-8-13 (Jaya)"}
+    divas: {mr: "मंगळवार", en: "Tuesday"}
+    nakshatra: {mr: "उत्तरा फाल्गुनी", en: "Uttara Phalguni"}
+    yoga: {mr: "परिघ", en: "Parigha"}
+    karana: {mr: "तैतिल", en: "Taitila"}
+    prahar: {mr: "4", en: "4"}
+    chandra: {mr: "कर्क", en: "Cancer"}
+    stree_chandra: {mr: "वृश्चिक", en: "Scorpio"}
+
+  10:  # Aquarius / कुंभ
+    rashi_mr: "कुंभ"
+    rashi_en: "Aquarius"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "चैत्र", en: "Chaitra"}
+    tithi: {mr: "3-8-13", en: "3-8-13 (Jaya)"}
+    divas: {mr: "गुरुवार", en: "Thursday"}
+    nakshatra: {mr: "आर्द्रा", en: "Ardra"}
+    yoga: {mr: "गंड", en: "Ganda"}
+    karana: {mr: "किंस्तुघ्न", en: "Kimstughna"}
+    prahar: {mr: "3", en: "3"}
+    chandra: {mr: "मिथुन", en: "Gemini"}
+    stree_chandra: {mr: "मिथुन", en: "Gemini"}
+
+  11:  # Pisces / मीन
+    rashi_mr: "मीन"
+    rashi_en: "Pisces"
+    approved: false
+    source: "Classical Muhurta Chintamani / AstroVachmi draft (verify against Date Panchang)"
+    masa: {mr: "वैशाख", en: "Vaishakha"}
+    tithi: {mr: "5-10-15", en: "5-10-15 (Poorna)"}
+    divas: {mr: "शुक्रवार", en: "Friday"}
+    nakshatra: {mr: "आश्लेषा", en: "Ashlesha"}
+    yoga: {mr: "वज्र", en: "Vajra"}
+    karana: {mr: "चतुष्पाद", en: "Chatushpada"}
+    prahar: {mr: "4", en: "4"}
+    chandra: {mr: "कर्क", en: "Cancer"}
+    stree_chandra: {mr: "कर्क", en: "Cancer"}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}PIN — {{ t.app_title }}{% endblock %}
+{% block content %}
+<div class="pin-wrap">
+  <section class="card pin-card">
+    <h1 class="section-title">{{ 'सुरक्षा PIN टाका' if lang == 'mr' else 'Enter Access PIN' }}</h1>
+    <p class="subtitle">
+      {% if lang == 'mr' %}
+        लॅपटॉपवरील <code>start.bat</code> खिडकीत दिसणारा PIN टाका.
+      {% else %}
+        Enter the PIN shown in the <code>start.bat</code> window on the laptop.
+      {% endif %}
+    </p>
+    {% if error %}
+    <div class="inline-error" role="alert">{{ error }}</div>
+    {% endif %}
+    <form method="post" action="/login?lang={{ lang }}" class="pin-form">
+      <div class="field-group">
+        <label for="pin-input">PIN</label>
+        <input id="pin-input" name="pin" type="password" inputmode="numeric" autocomplete="one-time-code"
+               required autofocus placeholder="••••">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">
+        {{ 'प्रवेश करा' if lang == 'mr' else 'Unlock' }}
+      </button>
+    </form>
+  </section>
+</div>
+{% endblock %}

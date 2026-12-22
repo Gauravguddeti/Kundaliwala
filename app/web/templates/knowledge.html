@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}{{ t.nav_knowledge }} — {{ t.app_title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="toolbar-row">
+    <h1 class="section-title">{{ t.nav_knowledge }}</h1>
+    <a class="btn btn-secondary btn-sm" href="/?lang={{ lang }}">← {{ t.btn_back }}</a>
+  </div>
+  <p class="subtitle">
+    {% if lang == 'mr' %}
+      केवळ <strong>APPROVED</strong> केलेल्या नोंदीच अहवालात किंवा चॅटबॉटमध्ये दिसतात. कोणत्याही नोंदीसमोर <strong>Approve</strong> दाबून ती मंजूर करा (YAML फाईल हाताने बदलण्याची गरज नाही).
+    {% else %}
+      Only <strong>APPROVED</strong> entries are ever shown in reports or chatbot answers. Use the 1-click button on any row below to approve or move back to draft (no manual YAML editing needed).
+    {% endif %}
+  </p>
+
+  {% if errors %}
+  <div class="banner banner-error">
+    <ul>{% for err in errors %}<li>{{ err }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <h2 class="section-title" style="margin-top:16px;">1. Knowledge Base (data/knowledge/*.yaml)</h2>
+  <div class="table-scroll">
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Source</th>
+          <th>{{ 'मराठी' if lang == 'mr' else 'English' }}</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        <tr data-approval-row="kb:{{ e.id }}">
+          <td class="mono-cell nowrap">{{ e.id }}</td>
+          <td class="nowrap">{{ e.category }}</td>
+          <td class="nowrap">
+            <span class="status-badge {{ 'badge-approved' if e.approved else 'badge-draft' }} status-pill">
+              {{ 'APPROVED' if e.approved else 'DRAFT' }}
+            </span>
+          </td>
+          <td>{{ e.source }}</td>
+          <td>{{ e.mr if lang == 'mr' else e.en }}</td>
+          <td class="nowrap">
+            <button type="button"
+                    class="btn btn-sm {{ 'btn-secondary' if e.approved else 'btn-primary' }} btn-toggle-approval"
+                    data-key="kb:{{ e.id }}"
+                    data-next-approved="{{ 'false' if e.approved else 'true' }}">
+              {{ 'Hide (Draft)' if e.approved else 'Approve' }}
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="center">No entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="section-title" style="margin-top:24px;">2. Ghat Chakra — 12 Moon Signs (data/ghat_chakra.yaml)</h2>
+  <p class="subtitle" style="margin-bottom:8px;">
+    {% if lang == 'mr' %}
+      मकर (Capricorn) थेट तुमच्या छापील पृष्ठ २ फोटोवरून पडताळलेले आहे. इतर ११ राशी तुमच्या दाते पंचांगाशी जुळवून Approve करा.
+    {% else %}
+      Capricorn (मकर) is pre-verified directly from your printed Page 2 photo. Verify the other 11 signs against your preferred Marathi Panchang (e.g. Date Panchang) before approving.
+    {% endif %}
+  </p>
+  <div class="table-scroll">
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Rashi</th>
+          <th>Status</th>
+          <th>Masa · Tithi · Day · Nakshatra · Yoga · Karana</th>
+          <th>Source</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in ghat_rows %}
+        <tr data-approval-row="{{ g.key }}">
+          <td class="nowrap"><strong>{{ g.rashi }}</strong></td>
+          <td class="nowrap">
+            <span class="status-badge {{ 'badge-approved' if g.approved else 'badge-draft' }} status-pill">
+              {{ 'APPROVED' if g.approved else 'DRAFT' }}
+            </span>
+          </td>
+          <td>{{ g.summary }}</td>
+          <td>{{ g.source }}</td>
+          <td class="nowrap">
+            <button type="button"
+                    class="btn btn-sm {{ 'btn-secondary' if g.approved else 'btn-primary' }} btn-toggle-approval"
+                    data-key="{{ g.key }}"
+                    data-next-approved="{{ 'false' if g.approved else 'true' }}">
+              {{ 'Hide (Draft)' if g.approved else 'Approve' }}
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="section-title" style="margin-top:24px;">3. Shubhashubh Overrides (data/shubhashubh.yaml)</h2>
+  <p class="subtitle" style="margin-bottom:8px;">
+    {% if lang == 'mr' %}
+      टीप: शुभ वर्ष, शुभ/अशुभ ग्रह, शुभ दिवस, रत्न, धातू, रंग, दिशा, अन्न आणि देवता हे आता <strong>सूत्रानुसार (BPHS लग्न/भाग्येश व मूलांक)</strong> सर्व १२ लग्नांसाठी आपोआप मोजले जातात. खालील override फक्त विशिष्ट मूलांकासाठी वापरण्यासाठी आहे.
+    {% else %}
+      Note: Auspicious Years, Benefic/Malefic Planets, Days, Gems, Metal, Color, Direction, Grain, and Deity are now <strong>computed live by formula</strong> (BPHS Lagna/9th lord &amp; Mulank) for all 12 ascendants. Overrides below are optional.
+    {% endif %}
+  </p>
+  <div class="table-scroll">
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Mulank</th>
+          <th>Status</th>
+          <th>Fields</th>
+          <th>Source</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shubh_rules %}
+        <tr data-approval-row="{{ s.key }}">
+          <td class="mono-cell center">{{ s.mulank }}</td>
+          <td class="nowrap">
+            <span class="status-badge {{ 'badge-approved' if s.approved else 'badge-draft' }} status-pill">
+              {{ 'APPROVED' if s.approved else 'DRAFT' }}
+            </span>
+          </td>
+          <td class="center">{{ s.count }}</td>
+          <td>{{ s.source }}</td>
+          <td class="nowrap">
+            <button type="button"
+                    class="btn btn-sm {{ 'btn-secondary' if s.approved else 'btn-primary' }} btn-toggle-approval"
+                    data-key="{{ s.key }}"
+                    data-next-approved="{{ 'false' if s.approved else 'true' }}">
+              {{ 'Hide (Draft)' if s.approved else 'Approve' }}
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="center">No overrides configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
