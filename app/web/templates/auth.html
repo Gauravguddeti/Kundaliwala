@@ -18,13 +18,13 @@
       {% endif %}
     </p>
 
-    <div class="view-tabs" style="margin-bottom:16px;">
-      <a class="view-tab center {{ 'active' if mode != 'signup' else '' }}"
-         style="display:flex;align-items:center;justify-content:center;text-decoration:none;"
-         href="/login?lang={{ lang }}">{{ 'लॉगिन' if lang == 'mr' else 'Sign In' }}</a>
-      <a class="view-tab center {{ 'active' if mode == 'signup' else '' }}"
-         style="display:flex;align-items:center;justify-content:center;text-decoration:none;"
-         href="/signup?lang={{ lang }}">{{ 'नोंदणी' if lang == 'mr' else 'Sign Up' }}</a>
+    <div class="auth-tabs" role="navigation" aria-label="{{ 'लॉगिन किंवा नोंदणी' if lang == 'mr' else 'Sign In or Sign Up' }}">
+      <a class="auth-tab {{ 'active' if mode != 'signup' else '' }}"
+         href="/login?lang={{ lang }}"
+         data-testid="auth-tab-login">{{ 'लॉगिन' if lang == 'mr' else 'Sign In' }}</a>
+      <a class="auth-tab {{ 'active' if mode == 'signup' else '' }}"
+         href="/signup?lang={{ lang }}"
+         data-testid="auth-tab-signup">{{ 'नोंदणी करा' if lang == 'mr' else 'Sign Up' }}</a>
     </div>
 
     {% if error %}
@@ -49,6 +49,13 @@
         {{ 'खाते तयार करा' if lang == 'mr' else 'Create Account' }}
       </button>
     </form>
+    <p class="auth-switch-note">
+      {% if lang == 'mr' %}
+        आधीच खाते आहे का? <a href="/login?lang={{ lang }}">लॉगिन करा</a>
+      {% else %}
+        Already have an account? <a href="/login?lang={{ lang }}">Sign In</a>
+      {% endif %}
+    </p>
     {% else %}
     <form method="post" action="/login?lang={{ lang }}" class="pin-form">
       <div class="field-group">
@@ -63,6 +70,13 @@
         {{ 'प्रवेश करा' if lang == 'mr' else 'Sign In' }}
       </button>
     </form>
+    <p class="auth-switch-note">
+      {% if lang == 'mr' %}
+        नवीन खाते तयार करायचे का? <a href="/signup?lang={{ lang }}">येथे नोंदणी करा</a>
+      {% else %}
+        Don't have an account? <a href="/signup?lang={{ lang }}">Create Free Account</a>
+      {% endif %}
+    </p>
     {% endif %}
   </section>
 </div>
