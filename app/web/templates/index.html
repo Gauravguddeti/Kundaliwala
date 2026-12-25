@@ -85,6 +85,19 @@
                placeholder="{{ t.field_place_ph }}"
                value="{{ edit_record.place_name if edit_record else '' }}">
         <div id="place-results" class="place-results" role="listbox" hidden></div>
+        <div class="city-chips-wrap" aria-label="{{ t.quick_cities_label }}">
+          <span class="city-chips-label">{{ t.quick_cities_label }}</span>
+          <div class="city-chips">
+            <button type="button" class="city-chip" data-place="Pune, IN" data-lat="18.5196" data-lon="73.8554" data-tz="Asia/Kolkata">{{ 'पुणे' if lang == 'mr' else 'Pune' }}</button>
+            <button type="button" class="city-chip" data-place="Mumbai, IN" data-lat="19.0728" data-lon="72.8826" data-tz="Asia/Kolkata">{{ 'मुंबई' if lang == 'mr' else 'Mumbai' }}</button>
+            <button type="button" class="city-chip" data-place="Ahilyanagar, IN" data-lat="19.0946" data-lon="74.7384" data-tz="Asia/Kolkata">{{ 'अहिल्यानगर' if lang == 'mr' else 'Ahilyanagar' }}</button>
+            <button type="button" class="city-chip" data-place="Nashik, IN" data-lat="19.9973" data-lon="73.7910" data-tz="Asia/Kolkata">{{ 'नाशिक' if lang == 'mr' else 'Nashik' }}</button>
+            <button type="button" class="city-chip" data-place="Nagpur, IN" data-lat="21.1463" data-lon="79.0849" data-tz="Asia/Kolkata">{{ 'नागपूर' if lang == 'mr' else 'Nagpur' }}</button>
+            <button type="button" class="city-chip" data-place="Satara, IN" data-lat="17.6859" data-lon="73.9933" data-tz="Asia/Kolkata">{{ 'सातारा' if lang == 'mr' else 'Satara' }}</button>
+            <button type="button" class="city-chip" data-place="Kolhapur, IN" data-lat="16.6956" data-lon="74.2317" data-tz="Asia/Kolkata">{{ 'कोल्हापूर' if lang == 'mr' else 'Kolhapur' }}</button>
+            <button type="button" class="city-chip" data-place="Thane, IN" data-lat="19.1970" data-lon="72.9635" data-tz="Asia/Kolkata">{{ 'ठाणे' if lang == 'mr' else 'Thane' }}</button>
+          </div>
+        </div>
       </div>
 
       <details id="manual-override" class="manual-override" {% if edit_record %}open{% endif %}>

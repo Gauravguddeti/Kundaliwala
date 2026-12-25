@@ -24,6 +24,23 @@
     <a href="#page-7" class="jump-pill">{{ t.page_7 }}</a>
     <a href="#page-8" class="jump-pill">{{ t.page_8 }}</a>
   </nav>
+  <details class="print-picker" id="print-picker">
+    <summary>{{ t.print_select_title }}</summary>
+    <div class="print-picker-body">
+      <div class="print-presets">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-print-all">{{ t.print_all_pages }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-print-summary">{{ t.print_summary_only }}</button>
+      </div>
+      <div class="print-checks">
+        {% for num in range(1, 9) %}
+        <label class="print-check">
+          <input type="checkbox" class="print-page-cb" data-print-page="page-{{ num }}" checked>
+          <span>P{{ num }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </details>
 </div>
 
 <!-- Phone/Tablet Tab Switcher (< 1024px) -->
@@ -692,6 +709,15 @@
     <p class="chat-privacy">{{ t.chat_privacy_note }}</p>
     <div id="chat-messages" class="chat-messages" aria-live="polite">
       <div class="chat-empty">{{ t.chat_empty }}</div>
+    </div>
+    <div class="chat-starters" aria-label="{{ t.chat_starters_label }}">
+      <span class="chat-starters-label">{{ t.chat_starters_label }}</span>
+      <div class="chat-starters-list">
+        <button type="button" class="chat-starter" data-q="{{ t.chat_starter_1 }}">{{ t.chat_starter_1 }}</button>
+        <button type="button" class="chat-starter" data-q="{{ t.chat_starter_2 }}">{{ t.chat_starter_2 }}</button>
+        <button type="button" class="chat-starter" data-q="{{ t.chat_starter_3 }}">{{ t.chat_starter_3 }}</button>
+        <button type="button" class="chat-starter" data-q="{{ t.chat_starter_4 }}">{{ t.chat_starter_4 }}</button>
+      </div>
     </div>
     <form id="chat-form" class="chat-form">
       <label for="chat-input" class="sr-only">{{ t.chat_title }}</label>

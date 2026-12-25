@@ -1,16 +1,21 @@
-"""Dual-backend persistence: Neon Postgres (when DATABASE_URL set) or local SQLite.
+"""Dual-backend persistence: Pooled Neon Postgres (when DATABASE_URL set) or local SQLite.
 
-Every kundali and approval record is strictly scoped by `user_id` so no user
-can ever see, edit, delete, or query another user's saved kundalis.
+Performance optimizations:
+- Uses a singleton psycopg_pool.ConnectionPool for Neon Postgres (no TCP/TLS handshake per query).
+- Skips CREATE TABLE DDL on warm starts via per-target initialization guards.
+Security:
+- Every kundali and approval record is strictly scoped by `user_id`.
 """
 from __future__ import annotations
 
 import json
 import os
 import sqlite3
+import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from dotenv import load_dotenv
 
@@ -20,6 +25,11 @@ load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 DEFAULT_KUNDALI_DB = PROJECT_ROOT / "data" / "kundalis.sqlite"
 DEFAULT_USER_ID = "local"
+
+_POOL_LOCK = threading.Lock()
+_PG_POOL = None
+_PG_INITIALIZED = False
+_SQLITE_INITIALIZED_PATHS: set[str] = set()
 
 
 def get_database_url() -> str:
@@ -31,10 +41,32 @@ def is_postgres() -> bool:
     return url.startswith("postgres://") or url.startswith("postgresql://")
 
 
-def _connect_pg():
-    import psycopg
-    from psycopg.rows import dict_row
-    return psycopg.connect(get_database_url(), row_factory=dict_row, autocommit=False)
+def _get_pg_pool():
+    global _PG_POOL
+    if _PG_POOL is not None:
+        return _PG_POOL
+    with _POOL_LOCK:
+        if _PG_POOL is None:
+            from psycopg.rows import dict_row
+            from psycopg_pool import ConnectionPool
+            _PG_POOL = ConnectionPool(
+                conninfo=get_database_url(),
+                min_size=1,
+                max_size=5,
+                timeout=15.0,
+                open=True,
+                kwargs={"row_factory": dict_row, "autocommit": False},
+                check=ConnectionPool.check_connection,
+            )
+    return _PG_POOL
+
+
+@contextmanager
+def _connect_pg() -> Iterator[Any]:
+    """Borrow a pooled Postgres connection (returns to pool automatically)."""
+    pool = _get_pg_pool()
+    with pool.connection() as conn:
+        yield conn
 
 
 def _connect_sqlite(db_path: Path | None = None) -> sqlite3.Connection:
@@ -45,8 +77,12 @@ def _connect_sqlite(db_path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
-def init_db(db_path: Path | None = None) -> None:
+def init_db(db_path: Path | None = None, force: bool = False) -> None:
+    """Initialize schema ONCE per process/cold start (skipped on warm starts)."""
+    global _PG_INITIALIZED
     if is_postgres() and db_path is None:
+        if _PG_INITIALIZED and not force:
+            return
         with _connect_pg() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -83,8 +119,12 @@ def init_db(db_path: Path | None = None) -> None:
                     """
                 )
             conn.commit()
+        _PG_INITIALIZED = True
         return
 
+    target_key = str((db_path if db_path is not None else DEFAULT_KUNDALI_DB).resolve())
+    if target_key in _SQLITE_INITIALIZED_PATHS and not force:
+        return
     conn = _connect_sqlite(db_path)
     try:
         conn.execute(
@@ -112,7 +152,6 @@ def init_db(db_path: Path | None = None) -> None:
             )
             """
         )
-        # Safe migration for existing local SQLite databases created before user_id
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(kundalis)").fetchall()}
         if "user_id" not in cols:
             conn.execute("ALTER TABLE kundalis ADD COLUMN user_id TEXT NOT NULL DEFAULT 'local'")
@@ -120,6 +159,7 @@ def init_db(db_path: Path | None = None) -> None:
             "CREATE INDEX IF NOT EXISTS idx_kundalis_user_updated ON kundalis(user_id, updated_at DESC, id DESC)"
         )
         conn.commit()
+        _SQLITE_INITIALIZED_PATHS.add(target_key)
     finally:
         conn.close()
 
@@ -329,7 +369,6 @@ def delete_kundali(record_id: int, user_id: str = DEFAULT_USER_ID, db_path: Path
 
 
 def load_user_approvals(user_id: str = DEFAULT_USER_ID) -> dict[str, bool]:
-    """Load per-user approval overrides (Postgres when DATABASE_URL set, else local JSON)."""
     if is_postgres():
         with _connect_pg() as conn:
             with conn.cursor() as cur:
@@ -343,7 +382,6 @@ def load_user_approvals(user_id: str = DEFAULT_USER_ID) -> dict[str, bool]:
 
 
 def set_user_approval(key: str, approved: bool, user_id: str = DEFAULT_USER_ID) -> dict[str, bool]:
-    """Save per-user approval override (Postgres when DATABASE_URL set, else local JSON)."""
     if is_postgres():
         uid = str(user_id or DEFAULT_USER_ID)
         with _connect_pg() as conn:

@@ -277,6 +277,157 @@ input:focus, select:focus {
 .place-option-sub { font-size: 12px; color: var(--ink-muted); }
 .place-status { padding: 12px; font-size: 14px; color: var(--ink-muted); }
 
+/* Quick-pick city chips */
+.city-chips-wrap {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.city-chips-label {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.city-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.city-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #faf7f2;
+  color: var(--ink);
+  font-family: var(--font-main);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.city-chip:hover, .city-chip:focus {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Print selected pages picker */
+.print-picker {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 4px 12px;
+}
+.print-picker summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.print-picker-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.print-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.print-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.print-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fcfaf6;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.print-check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+/* Chat quick-starter chips */
+.chat-starters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-starters-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.chat-starters-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chat-starter {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #faf7f2;
+  color: var(--ink);
+  font-family: var(--font-main);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.chat-starter:hover, .chat-starter:focus {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Gun Milan (Ashtakoota) */
+.gm-score-banner {
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gm-tier-good { background: var(--ok-bg); border-color: #2f7a47; color: var(--ok-ink); }
+.gm-tier-ok { background: var(--warn-bg); border-color: #c28e2b; color: var(--warn-ink); }
+.gm-tier-low { background: var(--err-bg); border-color: #b54545; color: var(--err-ink); }
+.gm-score-main { display: flex; flex-direction: column; }
+.gm-score-label { font-size: 12px; font-weight: 600; opacity: 0.85; }
+.gm-score-num { font-size: 26px; font-weight: 700; line-height: 1.15; }
+.gm-verdict { font-size: 15px; font-weight: 700; }
+.gm-table td { font-size: 12.5px; }
+.gm-dosha-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--err-ink); }
+.gm-dosha-list li { margin-bottom: 4px; }
+.gm-ok-text { margin: 0; font-size: 13px; font-weight: 600; color: var(--ok-ink); }
+.gm-manglik-card { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.gm-manglik-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.gm-flag-warn { color: var(--warn-ink); font-weight: 700; }
+.gm-flag-ok { color: var(--ok-ink); font-weight: 700; }
+
 /* Manual Override & Confirm Box */
 .manual-override {
   border: 1px dashed var(--border);
@@ -1033,6 +1184,7 @@ input[type="password"] {
     page-break-after: always;
     break-after: page;
   }
+  .a4-page.print-skip { display: none !important; }
   .a4-page:last-child { page-break-after: auto; break-after: auto; }
   .a4-inner {
     min-height: 277mm;

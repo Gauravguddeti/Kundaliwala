@@ -152,6 +152,18 @@
       }
     });
 
+    // Quick-pick Maharashtra / India city chips
+    document.querySelectorAll(".city-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        placeEl.value = chip.dataset.place || "";
+        latEl.value = chip.dataset.lat || "";
+        lonEl.value = chip.dataset.lon || "";
+        tzEl.value = chip.dataset.tz || "Asia/Kolkata";
+        resultsBox.hidden = true;
+        verifyTzOffset();
+      });
+    });
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       clearErr();
@@ -266,6 +278,34 @@
   const btnPrint = document.getElementById("btn-print");
   if (btnPrint) {
     btnPrint.addEventListener("click", () => window.print());
+  }
+
+  // -------- Print Selected Pages Selector --------
+  const pageCheckboxes = Array.from(document.querySelectorAll(".print-page-cb"));
+  function applyPrintSelection() {
+    pageCheckboxes.forEach((cb) => {
+      const pageEl = document.getElementById(cb.dataset.printPage);
+      if (pageEl) {
+        pageEl.classList.toggle("print-skip", !cb.checked);
+      }
+    });
+  }
+  if (pageCheckboxes.length) {
+    pageCheckboxes.forEach((cb) => cb.addEventListener("change", applyPrintSelection));
+    const btnAll = document.getElementById("btn-print-all");
+    const btnSummary = document.getElementById("btn-print-summary");
+    if (btnAll) {
+      btnAll.addEventListener("click", () => {
+        pageCheckboxes.forEach((cb) => { cb.checked = true; });
+        applyPrintSelection();
+      });
+    }
+    if (btnSummary) {
+      btnSummary.addEventListener("click", () => {
+        pageCheckboxes.forEach((cb) => { cb.checked = (cb.dataset.printPage === "page-8"); });
+        applyPrintSelection();
+      });
+    }
   }
 
   const btnPdf = document.getElementById("btn-download-pdf");
@@ -398,6 +438,39 @@
         if (lastQuestion) sendQuestion(lastQuestion, false);
       });
     }
+    document.querySelectorAll(".chat-starter").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const q = (chip.dataset.q || "").trim();
+        if (!q || chatSendBtn.disabled) return;
+        sendQuestion(q, true);
+      });
+    });
+  }
+
+  // -------- Gun Milan Form Validation --------
+  const gmForm = document.getElementById("gun-milan-form");
+  if (gmForm) {
+    const gmBride = document.getElementById("gm-bride");
+    const gmGroom = document.getElementById("gm-groom");
+    const gmErr = document.getElementById("gm-error");
+    const gmSubmit = document.getElementById("gm-submit");
+    gmForm.addEventListener("submit", (e) => {
+      gmErr.hidden = true;
+      if (!gmBride.value || !gmGroom.value) {
+        e.preventDefault();
+        gmErr.textContent = gmForm.dataset.msgSelect;
+        gmErr.hidden = false;
+        return;
+      }
+      if (gmBride.value === gmGroom.value) {
+        e.preventDefault();
+        gmErr.textContent = gmForm.dataset.msgSame;
+        gmErr.hidden = false;
+        return;
+      }
+      gmSubmit.disabled = true;
+      gmSubmit.textContent = gmForm.dataset.msgComparing;
+    });
   }
   // -------- 1-Click Approval Buttons (/knowledge) --------
   document.querySelectorAll(".btn-toggle-approval").forEach((btn) => {

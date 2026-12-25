@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ t.gm_title }}{% endblock %}
+
+{% block content %}
+<div class="page-stack">
+  <section class="card no-print">
+    <h1 class="section-title">{{ t.gm_title }}</h1>
+    <p class="subtitle">{{ t.gm_subtitle }}</p>
+
+    {% if kundalis|length < 2 %}
+    <div class="empty-state" data-testid="gm-empty">
+      <p>{{ t.gm_empty }}</p>
+      <a class="btn btn-primary" href="/?lang={{ lang }}">{{ t.gm_empty_cta }}</a>
+    </div>
+    {% else %}
+    <form id="gun-milan-form"
+          action="/gun-milan"
+          method="get"
+          data-msg-select="{{ t.gm_err_select }}"
+          data-msg-same="{{ t.gm_err_same }}"
+          data-msg-comparing="{{ t.gm_btn_comparing }}">
+      <input type="hidden" name="lang" value="{{ lang }}">
+      <div id="gm-error" class="inline-error" role="alert" hidden></div>
+      <div class="form-grid">
+        <div class="field-group">
+          <label for="gm-bride">{{ t.gm_bride_label }} *</label>
+          <select id="gm-bride" name="bride_id" required>
+            <option value="">{{ t.gm_select_ph }}</option>
+            {% for k in kundalis %}
+            <option value="{{ k.id }}" {% if bride_id == k.id %}selected{% endif %}>
+              {{ k.name }} ({{ "%02d/%02d/%04d"|format(k.dob_day, k.dob_month, k.dob_year) }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="gm-groom">{{ t.gm_groom_label }} *</label>
+          <select id="gm-groom" name="groom_id" required>
+            <option value="">{{ t.gm_select_ph }}</option>
+            {% for k in kundalis %}
+            <option value="{{ k.id }}" {% if groom_id == k.id %}selected{% endif %}>
+              {{ k.name }} ({{ "%02d/%02d/%04d"|format(k.dob_day, k.dob_month, k.dob_year) }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" id="gm-submit" class="btn btn-primary">{{ t.gm_btn_compare }}</button>
+        {% if result %}
+        <button type="button" id="btn-print" class="btn btn-secondary">{{ t.btn_print }}</button>
+        {% endif %}
+      </div>
+    </form>
+    {% endif %}
+  </section>
+
+  {% if error %}
+  <div class="banner banner-error no-print" role="alert">{{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+  <section class="a4-page" id="gm-report">
+    <div class="a4-inner">
+      <div class="report-box">
+        <h2 class="pill-heading">{{ t.gm_title }}</h2>
+      </div>
+
+      <div class="gm-score-banner gm-tier-{{ result.tier }}" data-testid="gm-score">
+        <div class="gm-score-main">
+          <span class="gm-score-label">{{ t.gm_score_label }}</span>
+          <strong class="gm-score-num">{{ "%.1f"|format(result.total) if (result.total % 1) else result.total|int }} / {{ result.max_total }}</strong>
+        </div>
+        <div class="gm-verdict">{{ result.verdict_mr if lang == 'mr' else result.verdict_en }}</div>
+      </div>
+
+      <div class="two-col-boxes">
+        <div class="summary-card">
+          <div class="sum-label">{{ t.gm_bride_label }}</div>
+          <div class="sum-value">{{ bride_rec.name }}</div>
+          <div class="sum-desc">
+            {{ result.bride_summary.rashi_mr if lang == 'mr' else result.bride_summary.rashi_en }}
+            · {{ result.bride_summary.nak_mr if lang == 'mr' else result.bride_summary.nak_en }}
+            ({{ result.bride_summary.pada }})
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="sum-label">{{ t.gm_groom_label }}</div>
+          <div class="sum-value">{{ groom_rec.name }}</div>
+          <div class="sum-desc">
+            {{ result.groom_summary.rashi_mr if lang == 'mr' else result.groom_summary.rashi_en }}
+            · {{ result.groom_summary.nak_mr if lang == 'mr' else result.groom_summary.nak_en }}
+            ({{ result.groom_summary.pada }})
+          </div>
+        </div>
+      </div>
+
+      <div class="report-box">
+        <div class="table-scroll">
+          <table class="report-table gm-table">
+            <thead>
+              <tr>
+                <th>{{ t.gm_col_koota }}</th>
+                <th>{{ t.gm_col_bride }}</th>
+                <th>{{ t.gm_col_groom }}</th>
+                <th>{{ t.gm_col_score }}</th>
+                <th>{{ t.gm_col_note }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for k in result.kootas %}
+              <tr>
+                <td class="nowrap"><strong>{{ k.mr if lang == 'mr' else k.en }}</strong></td>
+                <td class="nowrap">{{ k.bride_mr if lang == 'mr' else k.bride_en }}</td>
+                <td class="nowrap">{{ k.groom_mr if lang == 'mr' else k.groom_en }}</td>
+                <td class="center mono-cell nowrap">
+                  <strong>{{ "%.1f"|format(k.score) if (k.score % 1) else k.score|int }} / {{ k.max }}</strong>
+                </td>
+                <td>{{ k.note_mr if lang == 'mr' else k.note_en }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="row-current">
+                <td colspan="3" class="center"><strong>{{ t.gm_score_label }}</strong></td>
+                <td class="center mono-cell nowrap">
+                  <strong>{{ "%.1f"|format(result.total) if (result.total % 1) else result.total|int }} / {{ result.max_total }}</strong>
+                </td>
+                <td>{{ result.verdict_mr if lang == 'mr' else result.verdict_en }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col-boxes">
+        <div class="report-box">
+          <h3 class="pill-heading">{{ t.gm_doshas_title }}</h3>
+          <div class="summary-card">
+            {% if result.doshas %}
+            <ul class="gm-dosha-list">
+              {% for d in result.doshas %}
+              <li>{{ d.mr if lang == 'mr' else d.en }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="gm-ok-text">✓ {{ t.gm_no_dosha }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="report-box">
+          <h3 class="pill-heading">{{ t.gm_manglik_title }}</h3>
+          <div class="summary-card gm-manglik-card">
+            {% for role_label, mg in [(t.gm_bride_label, result.manglik.bride), (t.gm_groom_label, result.manglik.groom)] %}
+            <div class="gm-manglik-row">
+              <strong>{{ role_label }}:</strong>
+              {% if not mg.known %}
+                <span>{{ t.gm_manglik_unknown }}</span>
+              {% elif mg.is_manglik %}
+                <span class="gm-flag-warn">{{ t.gm_manglik_yes.replace('{h}', mg.lagna_house|string) }}</span>
+              {% else %}
+                <span class="gm-flag-ok">{{ t.gm_manglik_no.replace('{h}', mg.lagna_house|string) }}</span>
+              {% endif %}
+              {% if mg.moon_house %}
+                <span class="sum-inline-desc">({{ t.gm_manglik_moon_note.replace('{h}', mg.moon_house|string) }})</span>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <p class="shubh-disclaimer">{{ t.gm_disclaimer }}</p>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

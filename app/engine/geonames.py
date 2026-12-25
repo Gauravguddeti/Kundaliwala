@@ -14,6 +14,61 @@ from .config import PROJECT_ROOT
 GEONAMES_DIR = PROJECT_ROOT / "data" / "geonames"
 DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "places.sqlite"
 
+# Common Marathi / Devanagari city aliases -> ASCII query name for instant search
+MARATHI_CITY_ALIASES = {
+    "पुणे": "Pune",
+    "मुंबई": "Mumbai",
+    "ठाणे": "Thane",
+    "नाशिक": "Nashik",
+    "नागपूर": "Nagpur",
+    "अहिल्यानगर": "Ahilyanagar",
+    "अहमदनगर": "Ahilyanagar",
+    "बारामती": "Baramati",
+    "सातारा": "Satara",
+    "कोल्हापूर": "Kolhapur",
+    "सोलापूर": "Solapur",
+    "सांगली": "Sangli",
+    "छत्रपती संभाजीनगर": "Aurangabad",
+    "संभाजीनगर": "Aurangabad",
+    "औरंगाबाद": "Aurangabad",
+    "लातूर": "Latur",
+    "जळगाव": "Jalgaon",
+    "अमरावती": "Amravati",
+    "अकोला": "Akola",
+    "नांदेड": "Nanded",
+    "रत्नागिरी": "Ratnagiri",
+    "सिंधुदुर्ग": "Kudal",
+    "बीड": "Beed",
+    "उस्मानाबाद": "Osmanabad",
+    "धाराशिव": "Osmanabad",
+    "कल्याण": "Kalyan",
+    "नवी मुंबई": "Navi Mumbai",
+    "पिंपरी": "Pimpri",
+    "दिल्ली": "Delhi",
+    "नवी दिल्ली": "New Delhi",
+    "बेंगळुरू": "Bengaluru",
+    "हैदराबाद": "Hyderabad",
+    "चेन्नई": "Chennai",
+    "कोलकाता": "Kolkata",
+    "अहमदाबाद": "Ahmedabad",
+    "सुरत": "Surat",
+    "इंदूर": "Indore",
+    "जयपूर": "Jaipur",
+    "पणजी": "Panaji",
+    "बेळगाव": "Belgaum",
+    "लंडन": "London",
+}
+
+
+def normalize_place_query(query: str) -> str:
+    q = (query or "").strip()
+    if q in MARATHI_CITY_ALIASES:
+        return MARATHI_CITY_ALIASES[q]
+    for mr_name, en_name in MARATHI_CITY_ALIASES.items():
+        if mr_name.startswith(q) and len(q) >= 2:
+            return en_name
+    return q
+
 
 def build_places_db(
     geonames_dir: Path | None = None,
@@ -120,8 +175,8 @@ def build_places_db(
 
 
 def search_places(query: str, limit: int = 15, db_path: Path | None = None) -> list[dict[str, Any]]:
-    """Offline prefix + substring place search prioritizing India and higher population."""
-    q = (query or "").strip()
+    """Offline prefix + substring place search (supports Marathi city aliases)."""
+    q = normalize_place_query(query)
     if len(q) < 2:
         return []
     path = db_path if db_path is not None else DEFAULT_DB_PATH

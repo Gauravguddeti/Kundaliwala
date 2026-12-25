@@ -21,6 +21,7 @@ from app.engine.config import load_config
 from app.engine.constants import PLANET_NAMES, RASHIS
 from app.engine.gate import run_startup_gate
 from app.engine.geonames import search_places
+from app.engine.gun_milan import compute_gun_milan
 from app.engine.knowledge import load_all_entries, set_approval
 from app.engine.timezone_utils import resolve_local_datetime
 from app.report.i18n import get_lang, get_translations
@@ -196,6 +197,11 @@ class ChatPayload(BaseModel):
 class ApprovalPayload(BaseModel):
     key: str = Field(..., min_length=3, max_length=120)
     approved: bool
+
+
+class GunMilanPayload(BaseModel):
+    bride_id: int
+    groom_id: int
 
 
 def _compute_from_payload(payload: KundaliPayload) -> dict[str, Any]:
@@ -497,6 +503,73 @@ def api_set_approval(request: Request, payload: ApprovalPayload):
         raise HTTPException(status_code=422, detail="Invalid approval key prefix")
     updated = set_user_approval(key, payload.approved, user_id=_current_uid(request))
     return {"ok": True, "key": key, "approved": payload.approved, "total_overrides": len(updated)}
+
+
+@app.post("/api/gun-milan")
+def api_gun_milan(request: Request, payload: GunMilanPayload):
+    uid = _current_uid(request)
+    if payload.bride_id == payload.groom_id:
+        raise HTTPException(status_code=422, detail="Please pick two different kundalis.")
+    bride = get_kundali(payload.bride_id, user_id=uid)
+    groom = get_kundali(payload.groom_id, user_id=uid)
+    if not bride or not groom:
+        raise HTTPException(status_code=404, detail="Kundali not found")
+    res = compute_gun_milan(bride["chart"], groom["chart"])
+    return {
+        "bride": {"id": bride["id"], "name": bride["name"]},
+        "groom": {"id": groom["id"], "name": groom["name"]},
+        "result": res,
+    }
+
+
+@app.get("/gun-milan", response_class=HTMLResponse)
+async def gun_milan_page(
+    request: Request,
+    lang: str = "mr",
+    bride_id: int | None = None,
+    groom_id: int | None = None,
+):
+    lcode = get_lang(lang)
+    t = get_translations(lcode)
+    uid = _current_uid(request)
+    kundalis = list_kundalis(user_id=uid)
+    result = None
+    bride_rec = None
+    groom_rec = None
+    error = None
+
+    if bride_id is not None and groom_id is not None:
+        if bride_id == groom_id:
+            error = t["gm_err_same"]
+        else:
+            bride_rec = get_kundali(bride_id, user_id=uid)
+            groom_rec = get_kundali(groom_id, user_id=uid)
+            if not bride_rec or not groom_rec:
+                raise HTTPException(status_code=404, detail="Kundali not found")
+            result = compute_gun_milan(bride_rec["chart"], groom_rec["chart"])
+
+    switch_q = f"/gun-milan?lang={t['lang_switch_code']}"
+    if bride_id is not None and groom_id is not None:
+        switch_q += f"&bride_id={bride_id}&groom_id={groom_id}"
+
+    return templates.TemplateResponse(
+        request=request,
+        name="gun_milan.html",
+        context={
+            "lang": lcode,
+            "t": t,
+            "gate": GATE_STATUS,
+            "kundalis": kundalis,
+            "bride_id": bride_id,
+            "groom_id": groom_id,
+            "bride_rec": bride_rec,
+            "groom_rec": groom_rec,
+            "result": result,
+            "error": error,
+            "current_user": _current_user(request),
+            "switch_url": switch_q,
+        },
+    )
 
 
 @app.post("/api/kundali/{record_id}/chat")
